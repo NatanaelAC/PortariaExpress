@@ -1,0 +1,150 @@
+# Documento de Definição e Arquitetura: PortariaExpress
+
+**Disciplina:** Computação em Nuvem (2026/2)
+**Ambiente de validação:** LocalStack 4.14 (Docker) + AWS CLI
+**Integrantes:** Natanael e Pedro Augusto
+
+## 1. O problema e a ideia do sistema
+
+Em condomínios grandes ou prédios comerciais, os caminhões de entrega chegam quase todos no fim da tarde. O porteiro precisa bipar dezenas de pacotes seguidos, anotar o apartamento, gerar um comprovante e avisar cada morador. Se o sistema fizer tudo isso de forma síncrona a cada pacote, a tela trava e forma fila na entrada do prédio.
+
+O **PortariaExpress** separa o **registro** do pacote do **trabalho pesado** (emitir o comprovante e avisar o morador). O porteiro envia só o código de rastreio, o bloco e o apartamento, recebe um "OK" imediato (`202 Accepted`) e já pode bipar a próxima caixa. O resto acontece em segundo plano.
+
+## 2. Serviços AWS utilizados
+
+| Serviço | Recurso | Papel no sistema |
+| --- | --- | --- |
+| **API Gateway** | `portaria-express-api` (REST, estágio `dev`) | Porta de entrada. `POST /encomendas` registra um pacote e `GET /encomendas/{id}` consulta o status. |
+| **Lambda** | `RegistrarPacote` | Recepção rápida: valida, grava no DynamoDB, enfileira o ID e responde 202. |
+| **Lambda** | `ProcessarProtocolo` | Trabalho em segundo plano: gera o protocolo no S3 e avisa o morador pelo SNS. |
+| **Lambda** | `ConsultarEncomenda` | Atende `GET /encomendas/{id}` lendo o DynamoDB. |
+| **SQS** | `fila-encomendas-portaria` | Absorve os picos de bipagem. A Lambda 2 consome no ritmo dela, sem perder nenhum registro. |
+| **SQS** | `fila-encomendas-portaria-dlq` | Dead-letter queue: recebe as mensagens que falharam 3 vezes, para análise. |
+| **DynamoDB** | Tabela `Encomendas` (chave `encomenda_id`) | Dados da encomenda e controle de status. |
+| **S3** | Bucket `protocolos-portaria-express` | Protocolo digital (JSON) de cada entrega, para histórico e auditoria. |
+| **SNS** | Tópico `aviso-encomenda-morador` | Notifica o morador. Cada inscrição tem um filtro por bloco/apartamento. |
+| **IAM** | Role `portaria-express-lambda-role` | Permissões que as Lambdas usam para acessar os outros serviços. |
+
+## 3. Como as partes se comunicam
+
+### 3.1 Visão geral
+
+```mermaid
+flowchart TD
+    P([Terminal da Portaria]) -->|"1. POST /encomendas"| API[API Gateway<br/>portaria-express-api]
+    C([Síndico / Morador]) -->|"GET /encomendas/{id}"| API
+
+    API -->|POST| L1[Lambda<br/>RegistrarPacote]
+    API -->|GET| L3[Lambda<br/>ConsultarEncomenda]
+
+    L1 -->|"2. grava RECEBIDO_PORTARIA"| DB[(DynamoDB<br/>Encomendas)]
+    L1 -->|"3. envia só o encomenda_id"| Q[[SQS<br/>fila-encomendas-portaria]]
+
+    Q -->|"4. gatilho"| L2[Lambda<br/>ProcessarProtocolo]
+    Q -.->|"falhou 3 vezes"| DLQ[[SQS DLQ<br/>fila-encomendas-portaria-dlq]]
+
+    L2 -->|"5. lê a encomenda<br/>7. PROTOCOLO_GERADO<br/>9. NOTIFICADO"| DB
+    L2 -->|"6. salva protocolo .json"| S3[(S3<br/>protocolos-portaria-express)]
+    L2 -->|"8. publica aviso<br/>com bloco e apartamento"| SNS{{SNS<br/>aviso-encomenda-morador}}
+
+    SNS -->|"filtro: bloco A, apto 101"| M1([Morador A-101])
+    SNS -->|"filtro: bloco B, apto 202"| M2([Morador B-202])
+
+    L3 -->|lê| DB
+```
+
+### 3.2 Passo a passo
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Porteiro
+    participant API as API Gateway
+    participant L1 as Lambda RegistrarPacote
+    participant DB as DynamoDB
+    participant Q as SQS
+    participant L2 as Lambda ProcessarProtocolo
+    participant S3
+    participant SNS
+    actor Morador
+
+    Porteiro->>API: POST /encomendas {rastreio, bloco, apartamento}
+    API->>L1: invoca (integração proxy)
+    L1->>DB: PutItem (status RECEBIDO_PORTARIA)
+    L1->>Q: SendMessage {encomenda_id}
+    L1-->>Porteiro: 202 Accepted + encomenda_id
+    Note over Porteiro: já pode bipar o próximo pacote
+
+    Q->>L2: entrega a mensagem (gatilho)
+    L2->>DB: GetItem
+    L2->>S3: PutObject protocolos/{bloco}/{apto}/{id}.json
+    L2->>DB: UpdateItem → PROTOCOLO_GERADO (se ainda RECEBIDO_PORTARIA)
+    L2->>SNS: Publish (atributos bloco e apartamento)
+    SNS-->>Morador: aviso, só para a unidade certa
+    L2->>DB: UpdateItem → NOTIFICADO (se ainda PROTOCOLO_GERADO)
+```
+
+1. **Bipagem (síncrona).** O terminal da portaria envia `{"rastreio", "bloco", "apartamento"}` para `POST /encomendas`. O API Gateway repassa a requisição para a Lambda `RegistrarPacote` (integração `AWS_PROXY`).
+2. **Gravação rápida.** A Lambda 1 valida os campos (sem eles responde `400`), gera um `encomenda_id` (UUID) e grava o item no DynamoDB com status `RECEBIDO_PORTARIA`.
+3. **Enfileiramento.** A Lambda 1 coloca só o `encomenda_id` na fila SQS e responde `202 Accepted`. O porteiro é liberado em poucos milissegundos.
+4. **Consumo assíncrono.** O *event source mapping* entrega as mensagens da fila à Lambda `ProcessarProtocolo`, em lotes de até 5.
+5. **Leitura.** A Lambda 2 lê a encomenda no DynamoDB (leitura consistente), sempre na versão mais recente.
+6. **Protocolo.** Monta o comprovante com carimbo de data/hora e salva em `s3://protocolos-portaria-express/protocolos/{bloco}/{apartamento}/{encomenda_id}.json`.
+7. **Status `PROTOCOLO_GERADO`.** Atualiza o item com o número do protocolo e o caminho no S3.
+8. **Aviso.** Publica no tópico SNS com os atributos `bloco` e `apartamento`. Cada morador inscrito tem uma *filter policy* e só recebe os avisos da própria unidade.
+9. **Status `NOTIFICADO`.** Só depois de o SNS aceitar a mensagem o status vira `NOTIFICADO`.
+10. **Consulta.** `GET /encomendas/{id}` aciona a Lambda `ConsultarEncomenda`, que devolve o item do DynamoDB (`404` se não existir).
+
+### 3.3 Ciclo de vida da encomenda
+
+```mermaid
+stateDiagram-v2
+    [*] --> RECEBIDO_PORTARIA: Lambda 1 grava o registro
+    RECEBIDO_PORTARIA --> PROTOCOLO_GERADO: Lambda 2 salva o protocolo no S3
+    PROTOCOLO_GERADO --> NOTIFICADO: Lambda 2 publica o aviso no SNS
+    NOTIFICADO --> [*]
+```
+
+### 3.4 Modelo de dados (tabela `Encomendas`)
+
+| Atributo | Exemplo | Quem grava |
+| --- | --- | --- |
+| `encomenda_id` (chave) | `2e432b29-46c3-4f82-b019-6007b1deb77a` | Lambda 1 |
+| `rastreio` | `BR123456789BR` | Lambda 1 |
+| `bloco` / `apartamento` | `A` / `101` | Lambda 1 |
+| `status` | `RECEBIDO_PORTARIA` → `PROTOCOLO_GERADO` → `NOTIFICADO` | Lambdas 1 e 2 |
+| `recebido_em` | `2026-11-28T21:31:45+00:00` | Lambda 1 |
+| `protocolo` | `PE-2E432B29` | Lambda 2 |
+| `protocolo_s3` | `s3://protocolos-portaria-express/protocolos/A/101/….json` | Lambda 2 |
+| `protocolo_emitido_em` / `notificado_em` | `2026-11-28T21:31:49+00:00` | Lambda 2 |
+
+## 4. Decisões de projeto
+
+| Decisão | Motivo |
+| --- | --- |
+| **Responder `202 Accepted` e processar depois** | Resolve o problema central: o porteiro não espera o protocolo nem a notificação. |
+| **Só o `encomenda_id` trafega na fila** | Evita duplicar dados em trânsito. A Lambda 2 sempre lê a versão mais recente no DynamoDB. |
+| **Status intermediário `PROTOCOLO_GERADO`** | `NOTIFICADO` só é gravado depois que o aviso saiu. Se o SNS falhar, a nova tentativa refaz só o aviso, sem gerar outro protocolo. |
+| **Atualização condicional no DynamoDB** | O SQS entrega cada mensagem *pelo menos uma vez*, então ela pode chegar repetida. Cada passo só avança se o status atual for o esperado (`ConditionExpression`), e a mensagem repetida não gera outro aviso. |
+| **Dead-letter queue (DLQ)** | Uma mensagem que falha 3 vezes vai para `fila-encomendas-portaria-dlq` em vez de ficar em loop ou ser descartada. |
+| **`VisibilityTimeout` de 60 s** | 6 vezes o timeout da Lambda 2 (10 s), como a AWS recomenda, para que a mensagem não reapareça na fila enquanto ainda está sendo processada. |
+| **`ReportBatchItemFailures`** | Num lote de 5 mensagens, se uma falhar, só ela volta para a fila. As outras 4 não são reprocessadas. |
+| **SNS com *filter policy* por unidade** | Um único tópico atende o condomínio inteiro, e cada morador recebe só os próprios avisos. |
+| **Uma Lambda por responsabilidade** | Cada função é pequena e tem um único gatilho, o que facilita entender, testar e escalar separadamente. |
+
+## 5. Validação no LocalStack
+
+O LocalStack roda pelo `docker-compose.yml` na porta `4566`. O script `scripts/provisionar.sh` cria todos os recursos com o AWS CLI apontado para `http://localhost:4566`. A validação usa três scripts:
+
+| Script | O que comprova |
+| --- | --- |
+| `scripts/testar.sh` | Fluxo completo: 400 para entrada inválida, 202 na bipagem, status até `NOTIFICADO`, protocolo no S3, aviso só para o morador certo, mensagem duplicada sem segundo aviso, 404 na consulta. |
+| `scripts/simular_pico.sh` | 50 pacotes bipados em sequência (cerca de 60 ms cada). A fila acumula e esvazia enquanto a Lambda 2 processa, e todas as encomendas chegam a `NOTIFICADO`. |
+| `scripts/testar_dlq.sh` | Uma mensagem com ID inexistente falha 3 vezes e termina na DLQ. |
+
+### Simplificações do ambiente acadêmico
+
+- **Notificação simulada.** O LocalStack não envia e-mail nem SMS de verdade. Cada morador de exemplo é uma fila SQS inscrita no tópico, o que permite ler o aviso no teste. Na AWS real a inscrição seria `email`, `sms` ou `https` (webhook do app do condomínio).
+- **Uma única role IAM** é compartilhada pelas três Lambdas. Em produção, cada função teria a sua, só com as permissões que usa. O LocalStack Community não aplica as políticas IAM, mas elas estão escritas em `infra/permissoes-lambda.json`.
+- **Versão fixada do LocalStack (4.14).** A partir da versão 2026.03, a imagem do LocalStack exige um token de conta. A 4.14 é a última que roda sem cadastro.
+- **Sem persistência.** Nas versões atuais do LocalStack, `DATA_DIR` (citado na aula) não existe mais e a persistência é recurso pago. Ao reiniciar o container, basta rodar `scripts/provisionar.sh` de novo.
