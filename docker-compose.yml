@@ -1,0 +1,22 @@
+# LocalStack: emula os serviços da AWS na porta 4566.
+#   Subir:   docker compose up -d
+#   Logs:    docker compose logs -f
+#   Parar:   docker compose down   (apaga todos os recursos criados)
+services:
+  localstack:
+    container_name: portaria-localstack
+    # Versão fixada de propósito: a partir de 2026.03 a imagem "latest" exige
+    # LOCALSTACK_AUTH_TOKEN. A 4.14 é a última que roda sem conta.
+    image: localstack/localstack:${LOCALSTACK_VERSION:-4.14}
+    ports:
+      - "127.0.0.1:4566:4566"           # endpoint único de todos os serviços
+    env_file:
+      - path: .env
+        required: false                  # sem .env, valem os padrões abaixo
+    environment:
+      - SERVICES=${SERVICES:-s3,lambda,dynamodb,sqs,sns,apigateway,iam,sts,logs}
+      - DEBUG=${DEBUG:-0}
+    volumes:
+      # O LocalStack cria um container Docker para cada Lambda que executa,
+      # por isso precisa acessar o Docker da máquina.
+      - "/var/run/docker.sock:/var/run/docker.sock"
