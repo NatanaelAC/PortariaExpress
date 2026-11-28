@@ -4,7 +4,7 @@
     {
       "Sid": "TabelaEncomendas",
       "Effect": "Allow",
-      "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem"],
+      "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:Scan"],
       "Resource": "arn:aws:dynamodb:us-east-1:000000000000:table/Encomendas"
     },
     {

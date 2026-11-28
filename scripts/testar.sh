@@ -115,6 +115,15 @@ requisicao "$API_URL/encomendas/nao-existe"
 [ "$CODIGO" = "404" ] && ok "HTTP 404: $CORPO" || falha "esperado 404, veio $CODIGO"
 
 # ---------------------------------------------------------------------------
+titulo "8. Listagem por unidade (GET /encomendas?bloco=A&apartamento=101)"
+requisicao "$API_URL/encomendas?bloco=A&apartamento=101"
+if [ "$CODIGO" = "200" ] && echo "$CORPO" | grep -q "$ENCOMENDA_ID"; then
+  ok "HTTP 200, $(campo "$CORPO" total) encomenda(s) do A-101, incluindo a deste teste"
+else
+  falha "listagem não trouxe a encomenda $ENCOMENDA_ID (HTTP $CODIGO)"
+fi
+
+# ---------------------------------------------------------------------------
 echo
 if [ "$FALHAS" -eq 0 ]; then
   printf "\033[1;32mTodos os testes passaram.\033[0m\n"

@@ -134,7 +134,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-titulo "9. API Gateway: rotas POST /encomendas e GET /encomendas/{id}"
+titulo "9. API Gateway: rotas POST /encomendas, GET /encomendas e GET /encomendas/{id}"
 # A API é recriada do zero a cada execução (é rápido e evita rotas duplicadas).
 for antiga in $(aws_local apigateway get-rest-apis --query "items[?name=='$API_NOME'].id" --output text); do
   aws_local apigateway delete-rest-api --rest-api-id "$antiga"
@@ -163,13 +163,14 @@ ligar_rota() {
 
   # Autoriza o API Gateway a invocar a Lambda.
   aws_local lambda add-permission --function-name "$funcao" \
-    --statement-id "apigateway-$API_ID-$metodo" \
+    --statement-id "apigateway-$API_ID-$metodo$(echo "$caminho" | tr -c 'a-zA-Z0-9' '-')" \
     --action lambda:InvokeFunction --principal apigateway.amazonaws.com \
     --source-arn "arn:aws:execute-api:$REGIAO:$CONTA:$API_ID/*/$metodo$caminho" >/dev/null
 
   echo "$metodo $caminho -> $funcao"
 }
 ligar_rota "$ENCOMENDAS_ID" "/encomendas"      POST RegistrarPacote
+ligar_rota "$ENCOMENDAS_ID" "/encomendas"      GET  ConsultarEncomenda
 ligar_rota "$ENCOMENDA_ID"  "/encomendas/{id}" GET  ConsultarEncomenda
 
 aws_local apigateway create-deployment --rest-api-id "$API_ID" --stage-name "$ESTAGIO" >/dev/null
