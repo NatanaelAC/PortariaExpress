@@ -1,88 +1,147 @@
 # PortariaExpress
 
-Sistema de registro de encomendas em condomínios, desenvolvido para a disciplina de Computação em Nuvem (2026/2). O objetivo é eliminar o gargalo na portaria: o porteiro apenas bipa o pacote e recebe uma resposta imediata, enquanto o comprovante e a notificação ao morador são processados em segundo plano.
+Sistema de registro de encomendas para condomínios, desenvolvido para a disciplina de Computação em Nuvem (2026/2).
 
-Todo o ambiente é validado localmente com **LocalStack** (Docker + AWS CLI), sem custo de nuvem.
+O porteiro bipa o pacote e recebe uma resposta imediata. O comprovante e o aviso ao morador são processados em segundo plano, então a portaria não trava quando o caminhão chega com dezenas de caixas.
 
-## Integrantes
+Tudo roda localmente no **LocalStack** (Docker + AWS CLI), sem custo de nuvem.
 
-- Natanael
-- Pedro Augusto
+**Integrantes:** Natanael e Pedro Augusto
 
-## Problema
+> O documento de definição e arquitetura completo está em [doc/arquitetura.md](doc/arquitetura.md).
 
-Em condomínios grandes ou prédios comerciais, vários caminhões de entrega chegam no fim da tarde. Se cada pacote exigir registro, geração de comprovante e envio de aviso de forma síncrona, a tela trava e se forma fila na entrada.
+## Arquitetura
 
-## Solução
+```mermaid
+flowchart TD
+    P([Terminal da Portaria]) -->|"1. POST /encomendas"| API[API Gateway]
+    C([Síndico / Morador]) -->|"GET /encomendas/{id}"| API
 
-Separar o **ato de registrar** do **trabalho de notificar**:
+    API -->|POST| L1[Lambda<br/>RegistrarPacote]
+    API -->|GET| L3[Lambda<br/>ConsultarEncomenda]
 
-1. O porteiro envia o código de rastreio e a unidade via API e recebe `202 Accepted` na hora.
-2. O processamento do protocolo e do aviso acontece de forma assíncrona, sem bloquear o balcão.
+    L1 -->|"2. grava RECEBIDO_PORTARIA"| DB[(DynamoDB<br/>Encomendas)]
+    L1 -->|"3. envia só o encomenda_id"| Q[[SQS<br/>fila-encomendas-portaria]]
 
-## Serviços AWS utilizados
+    Q -->|"4. gatilho"| L2[Lambda<br/>ProcessarProtocolo]
+    Q -.->|"falhou 3 vezes"| DLQ[[SQS DLQ]]
 
-| Serviço | Função no projeto |
-| --- | --- |
-| **Amazon API Gateway** | Porta de entrada. Expõe `POST /encomendas` (registro) e `GET /encomendas/{id}` (consulta de status). |
-| **AWS Lambda** | Duas funções: `RegistrarPacote` (recepção rápida) e `ProcessarProtocolo` (processamento em segundo plano). |
-| **Amazon SQS** | Fila `fila-encomendas-portaria` que absorve picos de bipagem e garante que nenhum registro se perca. |
-| **Amazon DynamoDB** | Tabela `Encomendas`, com rastreio, bloco, apartamento, horário e status da entrega. |
-| **Amazon S3** | Bucket `protocolos-portaria-express`, onde ficam os protocolos digitais (.txt ou .json) para histórico e auditoria. |
-| **Amazon SNS** | Tópico `aviso-encomenda-morador`, que dispara e-mail, SMS ou webhook para o morador. |
+    L2 -->|"5. lê / 7. PROTOCOLO_GERADO / 9. NOTIFICADO"| DB
+    L2 -->|"6. salva protocolo .json"| S3[(S3<br/>protocolos-portaria-express)]
+    L2 -->|"8. publica aviso"| SNS{{SNS<br/>aviso-encomenda-morador}}
+    SNS -->|"filtro por bloco/apto"| M([Morador])
 
-## Fluxo de comunicação
-
-1. **Bipagem (síncrono):** o porteiro envia um JSON com `rastreio`, `bloco` e `apartamento` para `POST /encomendas`. O API Gateway aciona a Lambda `RegistrarPacote`.
-2. **Gravação rápida e fila:** a Lambda 1 gera o `encomenda_id`, salva o item no DynamoDB com status `RECEBIDO_PORTARIA`, envia apenas o ID para a fila SQS e retorna HTTP `202 Accepted`.
-3. **Consumo assíncrono:** a mensagem na fila dispara a Lambda `ProcessarProtocolo`.
-4. **Protocolo:** a Lambda 2 busca os detalhes no DynamoDB, monta o comprovante com carimbo de data/hora, salva no S3 e atualiza o item para `NOTIFICADO` com a referência do arquivo.
-5. **Aviso:** a Lambda 2 publica no tópico SNS para avisar o morador.
-6. **Consulta (opcional):** `GET /encomendas/{id}` no API Gateway consulta o status diretamente no DynamoDB.
-
-> A fila transporta somente o `encomenda_id`, evitando duplicação de dados e garantindo que a Lambda 2 sempre leia a versão mais recente do registro.
-
-## Ambiente local (LocalStack)
-
-Subir o container na porta `4566` com as variáveis em `.env`:
-
-```env
-SERVICES=s3,lambda,dynamodb,sqs,sns,apigateway
-DEFAULT_REGION=us-east-1
-DEBUG=1
-DATA_DIR=./localstack_data
+    L3 -->|lê| DB
 ```
 
-Provisionamento via AWS CLI apontando para o endpoint local:
+| Serviço | Recurso | Função |
+| --- | --- | --- |
+| API Gateway | `portaria-express-api` | `POST /encomendas` (registrar) e `GET /encomendas/{id}` (consultar) |
+| Lambda | `RegistrarPacote` | Valida, grava no DynamoDB, enfileira o ID e responde `202` |
+| Lambda | `ProcessarProtocolo` | Gera o protocolo no S3 e avisa o morador pelo SNS |
+| Lambda | `ConsultarEncomenda` | Devolve o status da encomenda |
+| SQS | `fila-encomendas-portaria` + DLQ | Absorve picos; mensagens que falham 3 vezes vão para a DLQ |
+| DynamoDB | `Encomendas` | Dados e status (`RECEBIDO_PORTARIA` → `PROTOCOLO_GERADO` → `NOTIFICADO`) |
+| S3 | `protocolos-portaria-express` | Protocolos digitais (JSON) para histórico e auditoria |
+| SNS | `aviso-encomenda-morador` | Aviso ao morador, filtrado por bloco/apartamento |
+
+## Estrutura do repositório
+
+```text
+.
+├── docker-compose.yml            # LocalStack na porta 4566
+├── .env.example                  # variáveis opcionais do LocalStack
+├── lambdas/
+│   ├── registrar_pacote/app.py   # Lambda 1: POST /encomendas
+│   ├── processar_protocolo/app.py# Lambda 2: consome a fila SQS
+│   └── consultar_encomenda/app.py# Lambda 3: GET /encomendas/{id}
+├── infra/
+│   ├── confianca-lambda.json     # quem pode assumir a role (o serviço Lambda)
+│   └── permissoes-lambda.json    # o que as Lambdas podem acessar
+├── scripts/
+│   ├── config.sh                 # nomes dos recursos e endpoint (compartilhado)
+│   ├── provisionar.sh            # cria toda a infraestrutura
+│   ├── testar.sh                 # teste ponta a ponta
+│   ├── simular_pico.sh           # bipa 50 pacotes seguidos
+│   └── testar_dlq.sh             # demonstra a dead-letter queue
+└── doc/
+    ├── arquitetura.md            # documento de definição e arquitetura
+    └── context/                  # material de referência da disciplina
+```
+
+## Como rodar
+
+### Pré-requisitos
+
+- **Docker** (com Docker Compose)
+- **AWS CLI**, v1 ou v2 (`brew install awscli`, `sudo apt install awscli` ou `pip install awscli`)
+- **Python 3**, usado pelos scripts de teste para ler JSON
+- **Bash**: no Windows, use o WSL ou o Git Bash
+
+Não é preciso rodar `aws configure`, porque os scripts já definem credenciais fictícias para o LocalStack.
+
+### Passo a passo
 
 ```bash
-# Bucket S3 dos protocolos
-aws --endpoint-url=http://localhost:4566 s3 mb s3://protocolos-portaria-express
+# 1. Subir o LocalStack
+docker compose up -d
 
-# Fila SQS e tópico SNS
-aws --endpoint-url=http://localhost:4566 sqs create-queue --queue-name fila-encomendas-portaria
-aws --endpoint-url=http://localhost:4566 sns create-topic --name aviso-encomenda-morador
+# 2. Criar a infraestrutura (bucket, tabela, filas, tópico, role, Lambdas, gatilho e API)
+./scripts/provisionar.sh
 
-# Tabela DynamoDB
-aws --endpoint-url=http://localhost:4566 dynamodb create-table \
-    --table-name Encomendas \
-    --attribute-definitions AttributeName=encomenda_id,AttributeType=S \
-    --key-schema AttributeName=encomenda_id,KeyType=HASH \
-    --billing-mode PAY_PER_REQUEST
+# 3. Rodar o teste ponta a ponta
+./scripts/testar.sh
 ```
 
-## Convenções
+O `provisionar.sh` imprime a URL da API no final, no formato `http://localhost:4566/restapis/<api_id>/dev/_user_request_`.
 
-- **Chave da tabela:** `encomenda_id` (String, chave de partição).
-- **Status:** `RECEBIDO_PORTARIA` → `NOTIFICADO`.
-- **Endpoint local:** `http://localhost:4566`.
-- **Região:** `us-east-1`.
+### Usando a API na mão
 
-## Próximos passos
+```bash
+API=http://localhost:4566/restapis/<api_id>/dev/_user_request_
 
-- [ ] Criar o `docker-compose.yml` do LocalStack e o `.env`.
-- [ ] Implementar a Lambda `RegistrarPacote` (DynamoDB + SQS).
-- [ ] Implementar a Lambda `ProcessarProtocolo` (DynamoDB + S3 + SNS).
-- [ ] Configurar o gatilho SQS → Lambda 2.
-- [ ] Criar as rotas `POST /encomendas` e `GET /encomendas/{id}` no API Gateway.
-- [ ] Escrever script de provisionamento único e teste ponta a ponta (bipar → protocolo → notificação).
+# Bipar uma encomenda -> 202 Accepted
+curl -X POST $API/encomendas \
+     -H 'Content-Type: application/json' \
+     -d '{"rastreio":"BR123456789BR","bloco":"A","apartamento":"101"}'
+
+# Consultar o status
+curl $API/encomendas/<encomenda_id>
+```
+
+### Demonstrações
+
+```bash
+./scripts/simular_pico.sh 50   # 50 pacotes seguidos: a fila enche e esvazia
+./scripts/testar_dlq.sh        # mensagem inválida vai para a DLQ (cerca de 3-4 min)
+```
+
+### Comandos úteis para inspecionar
+
+```bash
+source scripts/config.sh                   # carrega a função aws_local e os nomes
+
+aws_local dynamodb scan --table-name Encomendas
+aws_local s3 ls s3://protocolos-portaria-express --recursive
+aws_local sqs receive-message --queue-url "$(url_da_fila caixa-morador-A-101)"
+aws_local logs filter-log-events --log-group-name /aws/lambda/ProcessarProtocolo --query 'events[].message'
+```
+
+Depois de alterar o código de uma Lambda, rode `./scripts/provisionar.sh` de novo: ele atualiza as funções sem duplicar recursos. Para começar do zero, use `docker compose down && docker compose up -d`, porque o LocalStack não guarda nada entre reinícios.
+
+## Moradores de exemplo
+
+O LocalStack não envia e-mail nem SMS de verdade. Por isso, o provisionamento inscreve dois "moradores" no tópico SNS, e cada um é uma fila SQS com filtro por unidade:
+
+| Morador | Fila que simula o celular | Filtro |
+| --- | --- | --- |
+| A-101 | `caixa-morador-A-101` | `bloco = A`, `apartamento = 101` |
+| B-202 | `caixa-morador-B-202` | `bloco = B`, `apartamento = 202` |
+
+Uma encomenda para o A-101 aparece só na caixa do A-101. Na AWS real, a inscrição seria por e-mail, SMS ou webhook do app do condomínio.
+
+## Observações sobre o LocalStack
+
+- **Versão fixada em 4.14.** A partir da versão 2026.03, a imagem `localstack/localstack` exige `LOCALSTACK_AUTH_TOKEN` (conta gratuita em app.localstack.cloud). A 4.14 é a última que roda sem cadastro. Para usar uma versão mais nova, defina `LOCALSTACK_VERSION` e `LOCALSTACK_AUTH_TOKEN` no `.env` (veja o `.env.example`).
+- **`DATA_DIR` e `LAMBDA_EXECUTOR`,** citados na aula, foram removidos das versões atuais do LocalStack. As Lambdas rodam em containers Docker, por isso o `docker-compose.yml` monta `/var/run/docker.sock`.
+- **Content-Type.** Envie sempre `Content-Type: application/json` no `POST`. Sem ele, o corpo chega como formulário e a API responde `400`.
