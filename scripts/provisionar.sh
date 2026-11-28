@@ -9,7 +9,7 @@ exigir_localstack
 
 # ---------------------------------------------------------------------------
 titulo "1. S3: bucket dos protocolos"
-if aws_local s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
+if aws_local s3api head-bucket --bucket "$BUCKET" >/dev/null 2>&1; then
   echo "Bucket $BUCKET já existe"
 else
   aws_local s3 mb "s3://$BUCKET"
@@ -174,11 +174,16 @@ ligar_rota "$ENCOMENDAS_ID" "/encomendas"      GET  ConsultarEncomenda
 ligar_rota "$ENCOMENDA_ID"  "/encomendas/{id}" GET  ConsultarEncomenda
 
 aws_local apigateway create-deployment --rest-api-id "$API_ID" --stage-name "$ESTAGIO" >/dev/null
+API_URL="$ENDPOINT/restapis/$API_ID/$ESTAGIO/_user_request_"
 
 # ---------------------------------------------------------------------------
-API_URL="$ENDPOINT/restapis/$API_ID/$ESTAGIO/_user_request_"
+titulo "10. Frontend: site estático no S3"
+./scripts/publicar_frontend.sh "$API_ID"
+
+# ---------------------------------------------------------------------------
 titulo "Pronto!"
 cat <<EOF
+Frontend:   $SITE_URL
 URL da API: $API_URL
 
 Registrar uma encomenda:

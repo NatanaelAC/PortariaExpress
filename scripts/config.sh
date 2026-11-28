@@ -12,6 +12,7 @@ CONTA="000000000000"                      # conta padrão do LocalStack
 
 # Nomes dos recursos
 BUCKET="protocolos-portaria-express"
+BUCKET_SITE="portaria-express-web"         # frontend (site estático)
 TABELA="Encomendas"
 FILA="fila-encomendas-portaria"
 FILA_DLQ="fila-encomendas-portaria-dlq"
@@ -25,6 +26,9 @@ FILA_ARN="arn:aws:sqs:$REGIAO:$CONTA:$FILA"
 FILA_DLQ_ARN="arn:aws:sqs:$REGIAO:$CONTA:$FILA_DLQ"
 TOPICO_ARN="arn:aws:sns:$REGIAO:$CONTA:$TOPICO"
 ROLE_ARN="arn:aws:iam::$CONTA:role/$ROLE"
+
+# O site é servido pela mesma porta da API, então o navegador não precisa de CORS.
+SITE_URL="$ENDPOINT/$BUCKET_SITE/index.html"
 
 # Todo comando "aws" é apontado para o LocalStack.
 # Normalmente é o "aws" do PATH. Se ele não executa (ex.: AWS CLI instalado num
