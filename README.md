@@ -14,8 +14,9 @@ Tudo roda localmente no **LocalStack** (Docker + AWS CLI), sem custo de nuvem.
 
 ```mermaid
 flowchart TD
+    WEB[S3<br/>portaria-express-web<br/>frontend] -.->|"carrega a página"| P
     P([Terminal da Portaria]) -->|"1. POST /encomendas"| API[API Gateway]
-    C([Síndico / Morador]) -->|"GET /encomendas/{id}"| API
+    C([Síndico / Morador]) -->|"GET /encomendas e /encomendas/{id}"| API
 
     API -->|POST| L1[Lambda<br/>RegistrarPacote]
     API -->|GET| L3[Lambda<br/>ConsultarEncomenda]
@@ -36,13 +37,14 @@ flowchart TD
 
 | Serviço | Recurso | Função |
 | --- | --- | --- |
-| API Gateway | `portaria-express-api` | `POST /encomendas` (registrar) e `GET /encomendas/{id}` (consultar) |
+| API Gateway | `portaria-express-api` | `POST /encomendas` (registrar), `GET /encomendas` (listar, filtro `?bloco=&apartamento=`) e `GET /encomendas/{id}` (consultar) |
 | Lambda | `RegistrarPacote` | Valida, grava no DynamoDB, enfileira o ID e responde `202` |
 | Lambda | `ProcessarProtocolo` | Gera o protocolo no S3 e avisa o morador pelo SNS |
-| Lambda | `ConsultarEncomenda` | Devolve o status da encomenda |
+| Lambda | `ConsultarEncomenda` | Lista encomendas ou devolve uma pelo ID |
 | SQS | `fila-encomendas-portaria` + DLQ | Absorve picos; mensagens que falham 3 vezes vão para a DLQ |
 | DynamoDB | `Encomendas` | Dados e status (`RECEBIDO_PORTARIA` → `PROTOCOLO_GERADO` → `NOTIFICADO`) |
 | S3 | `protocolos-portaria-express` | Protocolos digitais (JSON) para histórico e auditoria |
+| S3 | `portaria-express-web` | Frontend (site estático), servido na mesma porta da API |
 | SNS | `aviso-encomenda-morador` | Aviso ao morador, filtrado por bloco/apartamento |
 
 ## Estrutura do repositório
@@ -54,13 +56,18 @@ flowchart TD
 ├── lambdas/
 │   ├── registrar_pacote/app.py   # Lambda 1: POST /encomendas
 │   ├── processar_protocolo/app.py# Lambda 2: consome a fila SQS
-│   └── consultar_encomenda/app.py# Lambda 3: GET /encomendas/{id}
+│   └── consultar_encomenda/app.py# Lambda 3: GET /encomendas e /encomendas/{id}
+├── frontend/
+│   ├── index.html                # telas: Portaria, Encomendas, Morador, Simular pico
+│   ├── styles.css
+│   └── app.js                    # chamadas à API e lógica de cada tela
 ├── infra/
 │   ├── confianca-lambda.json     # quem pode assumir a role (o serviço Lambda)
 │   └── permissoes-lambda.json    # o que as Lambdas podem acessar
 ├── scripts/
 │   ├── config.sh                 # nomes dos recursos e endpoint (compartilhado)
-│   ├── provisionar.sh            # cria toda a infraestrutura
+│   ├── provisionar.sh            # cria toda a infraestrutura (e publica o frontend)
+│   ├── publicar_frontend.sh      # republica só o frontend no S3
 │   ├── testar.sh                 # teste ponta a ponta
 │   ├── simular_pico.sh           # bipa 50 pacotes seguidos
 │   └── testar_dlq.sh             # demonstra a dead-letter queue
@@ -86,14 +93,30 @@ Não é preciso rodar `aws configure`, porque os scripts já definem credenciais
 # 1. Subir o LocalStack
 docker compose up -d
 
-# 2. Criar a infraestrutura (bucket, tabela, filas, tópico, role, Lambdas, gatilho e API)
+# 2. Criar a infraestrutura (buckets, tabela, filas, tópico, role, Lambdas, gatilho, API e frontend)
 ./scripts/provisionar.sh
 
-# 3. Rodar o teste ponta a ponta
+# 3. Abrir o frontend no navegador
+open http://localhost:4566/portaria-express-web/index.html     # Linux: xdg-open
+
+# 4. (opcional) Rodar o teste ponta a ponta
 ./scripts/testar.sh
 ```
 
-O `provisionar.sh` imprime a URL da API no final, no formato `http://localhost:4566/restapis/<api_id>/dev/_user_request_`.
+O `provisionar.sh` imprime no final o endereço do frontend e a URL da API, no formato `http://localhost:4566/restapis/<api_id>/dev/_user_request_`.
+
+## Frontend
+
+O site fica no bucket S3 `portaria-express-web` e é servido pela mesma porta da API (`localhost:4566`), então o navegador não precisa de CORS. É HTML, CSS e JavaScript puros, sem build.
+
+| Tela | Para quem | O que faz | Rota da API |
+| --- | --- | --- | --- |
+| **Portaria** | Porteiro | Bloco, apartamento e código de rastreio; Enter registra e o campo já fica pronto para o próximo pacote. Cada bipagem mostra o andamento ao vivo (Recebido → Protocolo → Notificado). | `POST /encomendas`, `GET /encomendas/{id}` |
+| **Encomendas** | Síndico | Tabela com todas as encomendas, filtros por status, bloco, apartamento e rastreio. Clicar numa linha abre os detalhes e o protocolo salvo no S3. | `GET /encomendas` |
+| **Morador** | Morador | Mostra as encomendas da unidade e o protocolo para retirar na portaria. | `GET /encomendas?bloco=&apartamento=` |
+| **Simular pico** | Apresentação | Bipa N pacotes seguidos e mostra num gráfico os enviados contra os notificados; a distância entre as linhas é a fila SQS. | `POST /encomendas`, `GET /encomendas` |
+
+Depois de editar algo em `frontend/`, rode `./scripts/publicar_frontend.sh` e recarregue a página.
 
 ### Usando a API na mão
 
@@ -107,6 +130,9 @@ curl -X POST $API/encomendas \
 
 # Consultar o status
 curl $API/encomendas/<encomenda_id>
+
+# Listar as encomendas de uma unidade
+curl "$API/encomendas?bloco=A&apartamento=101"
 ```
 
 ### Demonstrações

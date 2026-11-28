@@ -14,14 +14,15 @@ O **PortariaExpress** separa o **registro** do pacote do **trabalho pesado** (em
 
 | Serviço | Recurso | Papel no sistema |
 | --- | --- | --- |
-| **API Gateway** | `portaria-express-api` (REST, estágio `dev`) | Porta de entrada. `POST /encomendas` registra um pacote e `GET /encomendas/{id}` consulta o status. |
+| **API Gateway** | `portaria-express-api` (REST, estágio `dev`) | Porta de entrada. `POST /encomendas` registra um pacote, `GET /encomendas` lista (com filtro opcional por bloco e apartamento) e `GET /encomendas/{id}` consulta uma encomenda. |
 | **Lambda** | `RegistrarPacote` | Recepção rápida: valida, grava no DynamoDB, enfileira o ID e responde 202. |
 | **Lambda** | `ProcessarProtocolo` | Trabalho em segundo plano: gera o protocolo no S3 e avisa o morador pelo SNS. |
-| **Lambda** | `ConsultarEncomenda` | Atende `GET /encomendas/{id}` lendo o DynamoDB. |
+| **Lambda** | `ConsultarEncomenda` | Atende `GET /encomendas` e `GET /encomendas/{id}` lendo o DynamoDB. |
 | **SQS** | `fila-encomendas-portaria` | Absorve os picos de bipagem. A Lambda 2 consome no ritmo dela, sem perder nenhum registro. |
 | **SQS** | `fila-encomendas-portaria-dlq` | Dead-letter queue: recebe as mensagens que falharam 3 vezes, para análise. |
 | **DynamoDB** | Tabela `Encomendas` (chave `encomenda_id`) | Dados da encomenda e controle de status. |
 | **S3** | Bucket `protocolos-portaria-express` | Protocolo digital (JSON) de cada entrega, para histórico e auditoria. |
+| **S3** | Bucket `portaria-express-web` | Hospeda o frontend (site estático), servido na mesma origem da API. |
 | **SNS** | Tópico `aviso-encomenda-morador` | Notifica o morador. Cada inscrição tem um filtro por bloco/apartamento. |
 | **IAM** | Role `portaria-express-lambda-role` | Permissões que as Lambdas usam para acessar os outros serviços. |
 
@@ -31,8 +32,9 @@ O **PortariaExpress** separa o **registro** do pacote do **trabalho pesado** (em
 
 ```mermaid
 flowchart TD
+    WEB[S3<br/>portaria-express-web<br/>frontend] -.->|"carrega a página"| P
     P([Terminal da Portaria]) -->|"1. POST /encomendas"| API[API Gateway<br/>portaria-express-api]
-    C([Síndico / Morador]) -->|"GET /encomendas/{id}"| API
+    C([Síndico / Morador]) -->|"GET /encomendas e /encomendas/{id}"| API
 
     API -->|POST| L1[Lambda<br/>RegistrarPacote]
     API -->|GET| L3[Lambda<br/>ConsultarEncomenda]
@@ -93,7 +95,20 @@ sequenceDiagram
 7. **Status `PROTOCOLO_GERADO`.** Atualiza o item com o número do protocolo e o caminho no S3.
 8. **Aviso.** Publica no tópico SNS com os atributos `bloco` e `apartamento`. Cada morador inscrito tem uma *filter policy* e só recebe os avisos da própria unidade.
 9. **Status `NOTIFICADO`.** Só depois de o SNS aceitar a mensagem o status vira `NOTIFICADO`.
-10. **Consulta.** `GET /encomendas/{id}` aciona a Lambda `ConsultarEncomenda`, que devolve o item do DynamoDB (`404` se não existir).
+10. **Consulta.** `GET /encomendas/{id}` aciona a Lambda `ConsultarEncomenda`, que devolve o item do DynamoDB (`404` se não existir). `GET /encomendas?bloco=A&apartamento=101` usa a mesma Lambda para listar as encomendas, da mais recente para a mais antiga.
+
+### 3.5 Interface web
+
+O frontend (HTML, CSS e JavaScript puros, sem build) fica no bucket `portaria-express-web` e é aberto em `http://localhost:4566/portaria-express-web/index.html`. Como o site e a API respondem na mesma origem, o navegador não precisa de CORS. O arquivo `config.js`, gerado na publicação, diz ao site o caminho da API.
+
+| Tela | Quem usa | Rotas |
+| --- | --- | --- |
+| Portaria | Porteiro: registra e vê cada pacote avançar de status ao vivo | `POST /encomendas`, `GET /encomendas/{id}` |
+| Encomendas | Síndico: tabela com filtros e detalhes, incluindo o protocolo lido do S3 | `GET /encomendas`, `GET /encomendas/{id}` |
+| Morador | Morador: encomendas da unidade e protocolo para retirada | `GET /encomendas?bloco=&apartamento=` |
+| Simular pico | Apresentação: bipa N pacotes e mostra a fila esvaziando | `POST /encomendas`, `GET /encomendas` |
+
+O registro na tela Portaria não bloqueia: o campo de rastreio é liberado assim que o porteiro aperta Enter, e a requisição segue em paralelo. Assim nenhum código bipado se perde, mesmo quando a Lambda demora na primeira execução.
 
 ### 3.3 Ciclo de vida da encomenda
 
@@ -138,7 +153,7 @@ O LocalStack roda pelo `docker-compose.yml` na porta `4566`. O script `scripts/p
 
 | Script | O que comprova |
 | --- | --- |
-| `scripts/testar.sh` | Fluxo completo: 400 para entrada inválida, 202 na bipagem, status até `NOTIFICADO`, protocolo no S3, aviso só para o morador certo, mensagem duplicada sem segundo aviso, 404 na consulta. |
+| `scripts/testar.sh` | Fluxo completo: 400 para entrada inválida, 202 na bipagem, status até `NOTIFICADO`, protocolo no S3, aviso só para o morador certo, mensagem duplicada sem segundo aviso, 404 na consulta e listagem por unidade. |
 | `scripts/simular_pico.sh` | 50 pacotes bipados em sequência (cerca de 60 ms cada). A fila acumula e esvazia enquanto a Lambda 2 processa, e todas as encomendas chegam a `NOTIFICADO`. |
 | `scripts/testar_dlq.sh` | Uma mensagem com ID inexistente falha 3 vezes e termina na DLQ. |
 
