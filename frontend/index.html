@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PortariaExpress</title>
+  <meta name="description" content="Registro de encomendas da portaria com processamento em segundo plano.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 12l7-4 7 4v8l-7 4-7-4z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M9 12l7 4 7-4M16 16v8' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <!-- config.js é gerado pelo scripts/publicar_frontend.sh com o endereço da API -->
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Ícones (traço único, 24x24), usados com <svg><use href="#i-nome"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M16 7v10"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9.5 9-7 9 7V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+      <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35a1 1 0 0 0-.78-.38H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12M7.5 4.2l9 5.2"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M8 16H3v5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/></symbol>
+      <symbol id="i-sort" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+      <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v7a3 3 0 0 1-3 3H5M9 11l-4 4 4 4"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <!-- Menu lateral -->
+    <aside class="sidebar">
+      <a class="brand" href="#/portaria">
+        <span class="brand-mark"><svg><use href="#i-package"/></svg></span>
+        <span>PortariaExpress</span>
+      </a>
+      <nav class="nav" aria-label="Seções">
+        <a href="#/portaria" data-rota="portaria"><svg><use href="#i-scan"/></svg>Portaria</a>
+        <a href="#/encomendas" data-rota="encomendas"><svg><use href="#i-list"/></svg>Encomendas</a>
+        <a href="#/morador" data-rota="morador"><svg><use href="#i-home"/></svg>Morador</a>
+        <a href="#/pico" data-rota="pico"><svg><use href="#i-truck"/></svg>Simular pico</a>
+      </nav>
+      <div class="ambiente" id="ambiente" title="Situação do LocalStack">
+        <span class="ponto" aria-hidden="true"></span>
+        <span class="ambiente-texto">Verificando LocalStack…</span>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <!-- ============ PORTARIA ============ -->
+      <section class="view" id="view-portaria" data-view="portaria" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Portaria</h1>
+            <p>Registre cada pacote e siga para o próximo. O comprovante e o aviso ao morador são gerados em segundo plano.</p>
+          </div>
+          <span class="rota-api" title="Rotas da API usadas nesta tela">POST /encomendas</span>
+        </header>
+
+        <div class="portaria-grid">
+          <form class="card form-card" id="form-bipar" autocomplete="off" novalidate>
+            <h2 class="card-title">Registrar encomenda</h2>
+            <div class="row-2">
+              <label class="field">
+                <span>Bloco</span>
+                <input id="bipar-bloco" name="bloco" required maxlength="4" class="input input-unidade" placeholder="A" autocapitalize="characters">
+              </label>
+              <label class="field">
+                <span>Apartamento</span>
+                <input id="bipar-apto" name="apartamento" required maxlength="6" inputmode="numeric" class="input input-unidade" placeholder="101">
+              </label>
+            </div>
+            <label class="field">
+              <span>Código de rastreio</span>
+              <input id="bipar-rastreio" name="rastreio" required maxlength="40" class="input input-mono" placeholder="Bipe ou digite o código" spellcheck="false">
+            </label>
+            <button class="btn btn-primary btn-block" type="submit" id="bipar-botao">
+              Registrar encomenda <kbd><svg><use href="#i-enter"/></svg></kbd>
+            </button>
+            <p class="dica">Bloco e apartamento continuam preenchidos para o próximo pacote.</p>
+            <div class="retorno" id="bipar-retorno" role="status" aria-live="polite"></div>
+          </form>
+
+          <section class="card tabela-card" aria-labelledby="sessao-titulo">
+            <div class="card-head">
+              <h2 class="card-title" id="sessao-titulo">Bipagens desta sessão <span class="contador" id="sessao-total">0</span></h2>
+              <button class="btn btn-ghost btn-sm" type="button" id="sessao-limpar">Limpar lista</button>
+            </div>
+            <div class="tabela-rolagem">
+              <table class="tabela tabela-sessao">
+                <thead>
+                  <tr><th>Unidade</th><th>Rastreio</th><th class="col-hora">Hora</th><th class="col-progresso">Andamento</th><th class="num">Tempo</th></tr>
+                </thead>
+                <tbody id="sessao-linhas"></tbody>
+              </table>
+            </div>
+            <div class="vazio" id="sessao-vazio">
+              <svg><use href="#i-scan"/></svg>
+              <p><strong>Nenhum pacote bipado nesta sessão.</strong> Preencha bloco e apartamento, bipe o código e pressione Enter.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ ENCOMENDAS ============ -->
+      <section class="view" id="view-encomendas" data-view="encomendas" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Encomendas</h1>
+            <p>Todas as encomendas do condomínio, com status e protocolo salvo no S3.</p>
+          </div>
+          <div class="page-actions">
+            <span class="rota-api" title="Rota da API usada nesta tela">GET /encomendas</span>
+            <label class="switch">
+              <input type="checkbox" id="enc-auto" checked>
+              <span class="switch-trilho" aria-hidden="true"></span>
+              Atualizar automaticamente
+            </label>
+            <button class="btn btn-secondary" type="button" id="enc-atualizar"><svg><use href="#i-refresh"/></svg>Atualizar</button>
+          </div>
+        </header>
+
+        <section class="card tabela-card">
+          <div class="filtros">
+            <div class="segmentos" role="tablist" aria-label="Filtrar por status" id="enc-segmentos"></div>
+            <div class="filtros-campos">
+              <input class="input input-sm" id="enc-bloco" placeholder="Bloco" maxlength="4" aria-label="Filtrar por bloco">
+              <input class="input input-sm" id="enc-apto" placeholder="Apto" maxlength="6" inputmode="numeric" aria-label="Filtrar por apartamento">
+              <label class="busca">
+                <svg><use href="#i-search"/></svg>
+                <input class="input input-sm" id="enc-busca" placeholder="Buscar rastreio ou protocolo" aria-label="Buscar rastreio ou protocolo (atalho: /)" aria-keyshortcuts="/">
+              </label>
+            </div>
+          </div>
+          <div class="tabela-rolagem">
+            <table class="tabela tabela-clicavel">
+              <thead>
+                <tr>
+                  <th><button class="ordenar" data-ordem="unidade">Unidade<svg><use href="#i-sort"/></svg></button></th>
+                  <th>Rastreio</th>
+                  <th><button class="ordenar" data-ordem="status">Status<svg><use href="#i-sort"/></svg></button></th>
+                  <th><button class="ordenar" data-ordem="recebido_em">Recebida em<svg><use href="#i-sort"/></svg></button></th>
+                  <th class="col-opcional">Protocolo</th>
+                  <th class="num col-opcional">Processamento</th>
+                </tr>
+              </thead>
+              <tbody id="enc-linhas"></tbody>
+            </table>
+          </div>
+          <div class="vazio" id="enc-vazio" hidden></div>
+          <div class="tabela-rodape" id="enc-rodape"></div>
+        </section>
+      </section>
+
+      <!-- ============ MORADOR ============ -->
+      <section class="view" id="view-morador" data-view="morador" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Minhas encomendas</h1>
+            <p>Informe sua unidade para ver o que chegou e o protocolo para retirar na portaria.</p>
+          </div>
+          <span class="rota-api" title="Rota da API usada nesta tela">GET /encomendas?bloco=&amp;apartamento=</span>
+        </header>
+
+        <form class="card barra-consulta" id="form-morador" novalidate>
+          <label class="field">
+            <span>Bloco</span>
+            <input class="input" id="mor-bloco" required maxlength="4" placeholder="A">
+          </label>
+          <label class="field">
+            <span>Apartamento</span>
+            <input class="input" id="mor-apto" required maxlength="6" inputmode="numeric" placeholder="101">
+          </label>
+          <button class="btn btn-primary" type="submit"><svg><use href="#i-search"/></svg>Consultar</button>
+        </form>
+
+        <div id="mor-resultado"></div>
+      </section>
+
+      <!-- ============ SIMULAR PICO ============ -->
+      <section class="view" id="view-pico" data-view="pico" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Simular pico de entregas</h1>
+            <p>Bipa vários pacotes seguidos, como na chegada de um caminhão, e mostra a fila SQS sendo esvaziada pela Lambda de processamento.</p>
+          </div>
+          <span class="rota-api" title="Rotas da API usadas nesta tela">POST + GET /encomendas</span>
+        </header>
+
+        <form class="card barra-consulta" id="form-pico" novalidate>
+          <label class="field">
+            <span>Quantidade de pacotes</span>
+            <input class="input" id="pico-qtd" type="number" min="1" max="200" value="30" required>
+          </label>
+          <label class="field">
+            <span>Bloco</span>
+            <input class="input" id="pico-bloco" maxlength="4" value="C" required>
+          </label>
+          <button class="btn btn-primary" type="submit" id="pico-botao"><svg><use href="#i-play"/></svg>Iniciar simulação</button>
+          <p class="dica dica-linha">Os códigos de rastreio gerados são fictícios (prefixo SM).</p>
+        </form>
+
+        <section class="card pico-painel" id="pico-painel" hidden>
+          <div class="pico-numeros">
+            <div><span class="rotulo">Enviados</span><strong id="pico-enviados">0</strong></div>
+            <div><span class="rotulo">Na fila / processando</span><strong id="pico-fila">0</strong></div>
+            <div><span class="rotulo">Notificados</span><strong id="pico-notificados">0</strong></div>
+            <div><span class="rotulo">Resposta média da API</span><strong id="pico-latencia">–</strong></div>
+            <div><span class="rotulo">Tempo total</span><strong id="pico-tempo">–</strong></div>
+          </div>
+
+          <div class="barra-status" id="pico-barra" aria-hidden="true">
+            <span class="seg seg-recebido"></span><span class="seg seg-protocolo"></span><span class="seg seg-notificado"></span>
+          </div>
+          <ul class="legenda" id="pico-legenda"></ul>
+
+          <figure class="grafico">
+            <figcaption>Pacotes ao longo do tempo. A área entre as duas linhas é o que está na fila.</figcaption>
+            <div class="grafico-area">
+              <svg id="pico-grafico" viewBox="0 0 640 220" preserveAspectRatio="none" role="img" aria-label="Gráfico de enviados e notificados ao longo do tempo"></svg>
+              <span class="tick" id="pico-tick-max">–</span>
+              <span class="tick tick-zero">0</span>
+              <span class="rotulo-linha rl-enviados" id="pico-rl-enviados" hidden>Enviados</span>
+              <span class="rotulo-linha rl-notificados" id="pico-rl-notificados" hidden>Notificados</span>
+            </div>
+            <div class="grafico-eixo"><span>0 s</span><span id="pico-eixo-fim">–</span></div>
+          </figure>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Painel lateral de detalhes da encomenda -->
+  <div class="drawer-fundo" id="drawer-fundo" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-titulo" hidden>
+    <div class="drawer-head">
+      <h2 id="drawer-titulo">Encomenda</h2>
+      <button class="btn btn-icone" type="button" id="drawer-fechar" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="drawer-corpo" id="drawer-corpo"></div>
+  </aside>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+</body>
+</html>
