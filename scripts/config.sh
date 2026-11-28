@@ -27,8 +27,19 @@ TOPICO_ARN="arn:aws:sns:$REGIAO:$CONTA:$TOPICO"
 ROLE_ARN="arn:aws:iam::$CONTA:role/$ROLE"
 
 # Todo comando "aws" é apontado para o LocalStack.
+# Normalmente é o "aws" do PATH. Se ele não executa (ex.: AWS CLI instalado num
+# .venv dentro de uma pasta com espaços no nome, o que quebra o shebang no
+# macOS/Linux), usamos o mesmo CLI via "python3 -m awscli".
+if aws --version >/dev/null 2>&1; then
+  AWS_CLI=(aws)
+elif python3 -c "import awscli" 2>/dev/null; then
+  AWS_CLI=(python3 -m awscli)
+else
+  AWS_CLI=()
+fi
+
 aws_local() {
-  aws --endpoint-url="$ENDPOINT" "$@"
+  "${AWS_CLI[@]}" --endpoint-url="$ENDPOINT" "$@"
 }
 
 # URL de uma fila SQS a partir do nome.
@@ -47,8 +58,12 @@ url_da_api() {
   echo "$ENDPOINT/restapis/$api_id/$ESTAGIO/_user_request_"
 }
 
-# Interrompe o script se o LocalStack não estiver no ar.
+# Interrompe o script se faltar o AWS CLI ou se o LocalStack não estiver no ar.
 exigir_localstack() {
+  if [ ${#AWS_CLI[@]} -eq 0 ]; then
+    echo "AWS CLI não encontrado. Instale com 'brew install awscli' ou 'pip install awscli'." >&2
+    exit 1
+  fi
   if ! curl -s "$ENDPOINT/_localstack/health" >/dev/null; then
     echo "LocalStack não está respondendo em $ENDPOINT. Rode: docker compose up -d" >&2
     exit 1

@@ -74,7 +74,7 @@ flowchart TD
 ### Pré-requisitos
 
 - **Docker** (com Docker Compose)
-- **AWS CLI**, v1 ou v2 (`brew install awscli`, `sudo apt install awscli` ou `pip install awscli`)
+- **AWS CLI**, v1 ou v2 (`brew install awscli`, `sudo apt install awscli` ou, num ambiente virtual, `python3 -m venv .venv && source .venv/bin/activate && pip install awscli`)
 - **Python 3**, usado pelos scripts de teste para ler JSON
 - **Bash**: no Windows, use o WSL ou o Git Bash
 
