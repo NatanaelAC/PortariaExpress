@@ -8,10 +8,22 @@
       "Resource": "arn:aws:dynamodb:us-east-1:000000000000:table/Encomendas"
     },
     {
+      "Sid": "TabelaMoradores",
+      "Effect": "Allow",
+      "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:Scan"],
+      "Resource": "arn:aws:dynamodb:us-east-1:000000000000:table/Moradores"
+    },
+    {
       "Sid": "FilaEncomendas",
       "Effect": "Allow",
       "Action": ["sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"],
       "Resource": "arn:aws:sqs:us-east-1:000000000000:fila-encomendas-portaria"
+    },
+    {
+      "Sid": "FilasDosMoradores",
+      "Effect": "Allow",
+      "Action": ["sqs:CreateQueue", "sqs:GetQueueAttributes", "sqs:SetQueueAttributes", "sqs:ReceiveMessage", "sqs:DeleteMessage"],
+      "Resource": "arn:aws:sqs:us-east-1:000000000000:avisos-morador-*"
     },
     {
       "Sid": "ProtocolosS3",
@@ -22,7 +34,7 @@
     {
       "Sid": "AvisoMorador",
       "Effect": "Allow",
-      "Action": ["sns:Publish"],
+      "Action": ["sns:Publish", "sns:Subscribe"],
       "Resource": "arn:aws:sns:us-east-1:000000000000:aviso-encomenda-morador"
     },
     {

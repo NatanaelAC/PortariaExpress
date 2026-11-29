@@ -14,6 +14,7 @@ CONTA="000000000000"                      # conta padrão do LocalStack
 BUCKET="protocolos-portaria-express"
 BUCKET_SITE="portaria-express-web"         # frontend (site estático)
 TABELA="Encomendas"
+TABELA_MORADORES="Moradores"
 FILA="fila-encomendas-portaria"
 FILA_DLQ="fila-encomendas-portaria-dlq"
 TOPICO="aviso-encomenda-morador"

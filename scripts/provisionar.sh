@@ -16,18 +16,24 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-titulo "2. DynamoDB: tabela $TABELA"
-if aws_local dynamodb describe-table --table-name "$TABELA" >/dev/null 2>&1; then
-  echo "Tabela $TABELA já existe"
-else
-  aws_local dynamodb create-table \
-    --table-name "$TABELA" \
-    --attribute-definitions AttributeName=encomenda_id,AttributeType=S \
-    --key-schema AttributeName=encomenda_id,KeyType=HASH \
-    --billing-mode PAY_PER_REQUEST \
-    --query "TableDescription.TableStatus" --output text
-  aws_local dynamodb wait table-exists --table-name "$TABELA"
-fi
+titulo "2. DynamoDB: tabelas $TABELA e $TABELA_MORADORES"
+# criar_tabela <nome> <chave de partição>
+criar_tabela() {
+  local nome="$1" chave="$2"
+  if aws_local dynamodb describe-table --table-name "$nome" >/dev/null 2>&1; then
+    echo "Tabela $nome já existe"
+  else
+    aws_local dynamodb create-table \
+      --table-name "$nome" \
+      --attribute-definitions "AttributeName=$chave,AttributeType=S" \
+      --key-schema "AttributeName=$chave,KeyType=HASH" \
+      --billing-mode PAY_PER_REQUEST \
+      --query "TableDescription.TableStatus" --output text
+    aws_local dynamodb wait table-exists --table-name "$nome"
+  fi
+}
+criar_tabela "$TABELA" encomenda_id           # encomendas e seus status
+criar_tabela "$TABELA_MORADORES" unidade      # um morador por unidade (ex.: A-101)
 
 # ---------------------------------------------------------------------------
 titulo "3. SQS: fila de encomendas + fila de mensagens com erro (DLQ)"
@@ -114,8 +120,10 @@ publicar_lambda() {
 }
 
 publicar_lambda RegistrarPacote     registrar_pacote    "TABELA_ENCOMENDAS=$TABELA,FILA_ENCOMENDAS_URL=$FILA_URL"
-publicar_lambda ProcessarProtocolo  processar_protocolo "TABELA_ENCOMENDAS=$TABELA,BUCKET_PROTOCOLOS=$BUCKET,TOPICO_AVISO_ARN=$TOPICO_ARN"
+publicar_lambda ProcessarProtocolo  processar_protocolo "TABELA_ENCOMENDAS=$TABELA,TABELA_MORADORES=$TABELA_MORADORES,BUCKET_PROTOCOLOS=$BUCKET,TOPICO_AVISO_ARN=$TOPICO_ARN"
 publicar_lambda ConsultarEncomenda  consultar_encomenda "TABELA_ENCOMENDAS=$TABELA"
+publicar_lambda Moradores           moradores           "TABELA_MORADORES=$TABELA_MORADORES,TOPICO_AVISO_ARN=$TOPICO_ARN"
+publicar_lambda PortalMorador       portal_morador      "TABELA_MORADORES=$TABELA_MORADORES,TABELA_ENCOMENDAS=$TABELA"
 
 # ---------------------------------------------------------------------------
 titulo "8. Gatilho: SQS aciona a Lambda ProcessarProtocolo"
@@ -134,7 +142,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-titulo "9. API Gateway: rotas POST /encomendas, GET /encomendas e GET /encomendas/{id}"
+titulo "9. API Gateway: rotas de encomendas e de moradores"
 # A API é recriada do zero a cada execução (é rápido e evita rotas duplicadas).
 for antiga in $(aws_local apigateway get-rest-apis --query "items[?name=='$API_NOME'].id" --output text); do
   aws_local apigateway delete-rest-api --rest-api-id "$antiga"
@@ -146,6 +154,14 @@ ENCOMENDAS_ID=$(aws_local apigateway create-resource --rest-api-id "$API_ID" \
   --parent-id "$RAIZ_ID" --path-part encomendas --query id --output text)
 ENCOMENDA_ID=$(aws_local apigateway create-resource --rest-api-id "$API_ID" \
   --parent-id "$ENCOMENDAS_ID" --path-part "{id}" --query id --output text)
+RETIRADA_ID=$(aws_local apigateway create-resource --rest-api-id "$API_ID" \
+  --parent-id "$ENCOMENDA_ID" --path-part retirada --query id --output text)
+MORADORES_ID=$(aws_local apigateway create-resource --rest-api-id "$API_ID" \
+  --parent-id "$RAIZ_ID" --path-part moradores --query id --output text)
+MORADOR_ID=$(aws_local apigateway create-resource --rest-api-id "$API_ID" \
+  --parent-id "$MORADORES_ID" --path-part "{unidade}" --query id --output text)
+AVISOS_ID=$(aws_local apigateway create-resource --rest-api-id "$API_ID" \
+  --parent-id "$MORADOR_ID" --path-part avisos --query id --output text)
 
 # ligar_rota <id do recurso> <caminho> <método HTTP> <Lambda>
 ligar_rota() {
@@ -172,6 +188,10 @@ ligar_rota() {
 ligar_rota "$ENCOMENDAS_ID" "/encomendas"      POST RegistrarPacote
 ligar_rota "$ENCOMENDAS_ID" "/encomendas"      GET  ConsultarEncomenda
 ligar_rota "$ENCOMENDA_ID"  "/encomendas/{id}" GET  ConsultarEncomenda
+ligar_rota "$RETIRADA_ID"   "/encomendas/{id}/retirada"    POST PortalMorador
+ligar_rota "$MORADORES_ID"  "/moradores"                   POST Moradores
+ligar_rota "$MORADORES_ID"  "/moradores"                   GET  Moradores
+ligar_rota "$AVISOS_ID"     "/moradores/{unidade}/avisos"  GET  PortalMorador
 
 aws_local apigateway create-deployment --rest-api-id "$API_ID" --stage-name "$ESTAGIO" >/dev/null
 API_URL="$ENDPOINT/restapis/$API_ID/$ESTAGIO/_user_request_"

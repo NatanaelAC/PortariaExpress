@@ -124,6 +124,55 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+titulo "9. Cadastro de morador (POST /moradores) e unidade repetida (409)"
+APTO_TESTE="9$(date +%s | tail -c 5)"
+UNIDADE_TESTE="T-$APTO_TESTE"
+requisicao -X POST "$API_URL/moradores" -d "{\"nome\":\"Teste\",\"bloco\":\"T\",\"apartamento\":\"$APTO_TESTE\"}"
+TOKEN=""
+if [ "$CODIGO" = "201" ]; then
+  TOKEN=$(campo "$CORPO" token)
+  ok "HTTP 201, morador cadastrado em $UNIDADE_TESTE (fila própria + inscrição no SNS)"
+else
+  falha "esperado 201, veio $CODIGO: $CORPO"
+fi
+requisicao -X POST "$API_URL/moradores" -d "{\"nome\":\"Outro\",\"bloco\":\"T\",\"apartamento\":\"$APTO_TESTE\"}"
+[ "$CODIGO" = "409" ] && ok "HTTP 409: $(campo "$CORPO" erro)" || falha "esperado 409, veio $CODIGO"
+
+# ---------------------------------------------------------------------------
+titulo "10. Aviso chega ao morador pelo SNS (GET /moradores/{unidade}/avisos)"
+requisicao -X POST "$API_URL/encomendas" -d "{\"rastreio\":\"TS${APTO_TESTE}BR\",\"bloco\":\"T\",\"apartamento\":\"$APTO_TESTE\"}"
+ENCOMENDA_MORADOR=$(campo "$CORPO" encomenda_id)
+AVISO=""
+for _ in $(seq 1 30); do
+  requisicao -H "X-Morador-Token: $TOKEN" "$API_URL/moradores/$UNIDADE_TESTE/avisos"
+  AVISO=$(echo "$CORPO" | python3 -c 'import json,sys; a=json.load(sys.stdin).get("avisos",[]); print(a[0]["texto"] if a else "")' 2>/dev/null)
+  [ -n "$AVISO" ] && break
+  sleep 1
+done
+[ -n "$AVISO" ] && ok "aviso recebido: $AVISO" || falha "o aviso não chegou à fila do morador"
+
+# ---------------------------------------------------------------------------
+titulo "11. Token errado é recusado (403)"
+requisicao -H "X-Morador-Token: token-errado" "$API_URL/moradores/$UNIDADE_TESTE/avisos"
+[ "$CODIGO" = "403" ] && ok "HTTP 403: $(campo "$CORPO" erro)" || falha "esperado 403, veio $CODIGO"
+
+# ---------------------------------------------------------------------------
+titulo "12. Morador confirma a retirada (RETIRADO) uma vez só"
+requisicao -X POST -H "X-Morador-Token: $TOKEN" "$API_URL/encomendas/$ENCOMENDA_MORADOR/retirada"
+[ "$CODIGO" = "200" ] && [ "$(campo "$CORPO" status)" = "RETIRADO" ] \
+  && ok "HTTP 200, status RETIRADO" || falha "esperado 200 e RETIRADO, veio $CODIGO: $CORPO"
+requisicao -X POST -H "X-Morador-Token: $TOKEN" "$API_URL/encomendas/$ENCOMENDA_MORADOR/retirada"
+[ "$CODIGO" = "409" ] && ok "segunda retirada recusada (409)" || falha "esperado 409, veio $CODIGO"
+
+# Remove o morador de teste (inscrição, fila e cadastro) para não aparecer no placar.
+DADOS_TESTE=$(aws_local dynamodb get-item --table-name "$TABELA_MORADORES" \
+  --key "{\"unidade\":{\"S\":\"$UNIDADE_TESTE\"}}" --query 'Item.[assinatura_arn.S, fila_url.S]' --output text 2>/dev/null || true)
+read -r ASSINATURA_TESTE FILA_TESTE <<< "$DADOS_TESTE"
+[ -n "${ASSINATURA_TESTE:-}" ] && [ "$ASSINATURA_TESTE" != "None" ] && aws_local sns unsubscribe --subscription-arn "$ASSINATURA_TESTE" || true
+[ -n "${FILA_TESTE:-}" ] && [ "$FILA_TESTE" != "None" ] && aws_local sqs delete-queue --queue-url "$FILA_TESTE" || true
+aws_local dynamodb delete-item --table-name "$TABELA_MORADORES" --key "{\"unidade\":{\"S\":\"$UNIDADE_TESTE\"}}" || true
+
+# ---------------------------------------------------------------------------
 echo
 if [ "$FALHAS" -eq 0 ]; then
   printf "\033[1;32mTodos os testes passaram.\033[0m\n"
