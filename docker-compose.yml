@@ -20,3 +20,15 @@ services:
       # O LocalStack cria um container Docker para cada Lambda que executa,
       # por isso precisa acessar o Docker da máquina.
       - "/var/run/docker.sock:/var/run/docker.sock"
+
+  # Proxy público da demonstração: só a página do morador e as rotas dela.
+  # É esta porta (8080) que o ngrok expõe para a turma (scripts/demo.sh).
+  publico:
+    container_name: portaria-publico
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - "./infra/nginx-publico.conf:/etc/nginx/conf.d/default.conf:ro"
+    depends_on:
+      - localstack
