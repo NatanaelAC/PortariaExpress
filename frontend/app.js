@@ -53,6 +53,8 @@ const registrarEncomenda = (bloco, apartamento, rastreio) =>
 
 const buscarEncomenda = (id) => api(`/encomendas/${encodeURIComponent(id)}`);
 
+const listarMoradores = () => api("/moradores");
+
 const listarEncomendas = (filtros = {}) => {
   const query = new URLSearchParams(Object.entries(filtros).filter(([, valor]) => valor));
   return api(`/encomendas${query.toString() ? `?${query}` : ""}`);
@@ -71,12 +73,18 @@ const esc = (texto) =>
 
 const icone = (nome) => `<svg aria-hidden="true"><use href="#i-${nome}"/></svg>`;
 
-// Os três status da encomenda, na ordem em que acontecem.
+// Status da encomenda, na ordem em que acontecem. Os três primeiros são o
+// processamento na nuvem; RETIRADO é o morador confirmando pelo celular.
 const STATUS = {
   RECEBIDO_PORTARIA: { rotulo: "Recebido", icone: "clock", passo: 1 },
   PROTOCOLO_GERADO: { rotulo: "Protocolo gerado", icone: "file", passo: 2 },
   NOTIFICADO: { rotulo: "Notificado", icone: "check", passo: 3 },
+  RETIRADO: { rotulo: "Retirado", icone: "hand", passo: 4 },
 };
+const passosFeitos = (status) => Math.min(STATUS[status]?.passo || 0, 3);
+
+// Código de rastreio fictício (2 letras + 9 dígitos + BR) para as simulações.
+const rastreioFicticio = (prefixo = "SM") => `${prefixo}${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}BR`;
 
 const selo = (status) => {
   const s = STATUS[status] || { rotulo: status, icone: "alert" };
@@ -85,7 +93,7 @@ const selo = (status) => {
 
 /** Barra de três passos: Recebido -> Protocolo -> Notificado. */
 const htmlPassos = (status) => {
-  const feito = STATUS[status]?.passo || 0;
+  const feito = passosFeitos(status);
   const rotulo = STATUS[status]?.rotulo || "desconhecido";
   return `<div class="passos" role="img" aria-label="Andamento: ${esc(rotulo)}">${
     ["Recebido", "Protocolo", "Notificado"]
@@ -96,7 +104,7 @@ const htmlPassos = (status) => {
 
 /** Atualiza uma barra de passos já desenhada (assim a transição de preenchimento aparece). */
 const atualizarPassos = (elemento, status) => {
-  const feito = STATUS[status]?.passo || 0;
+  const feito = passosFeitos(status);
   $$(".passo", elemento).forEach((passo, i) => {
     passo.classList.toggle("feito", i < feito);
     passo.classList.toggle("atual", i === feito);
@@ -185,14 +193,23 @@ const portaria = (() => {
   const campoRastreio = $("#bipar-rastreio");
   const retorno = $("#bipar-retorno");
   const corpo = $("#sessao-linhas");
+  const destinatario = $("#bipar-destinatario");
+  const botaoCaminhao = $("#caminhao");
 
-  // Bipagens desta sessão: { id, bloco, apartamento, rastreio, enviadoEm, ms, status, concluidoEm }
+  // Bipagens desta sessão: { id, bloco, apartamento, rastreio, nome, enviadoEm, ms, status, concluidoEm }
   // Itens com id "tmp-..." ainda estão sendo enviados e não são guardados.
   let itens = guardar.ler("portaria.sessao", []).filter((i) => !String(i.id).startsWith("tmp-"));
   let timer = null;
   let consultando = false;
   let contadorTemporario = 0;
   const salvarSessao = () => guardar.salvar("portaria.sessao", itens.filter((i) => !String(i.id).startsWith("tmp-")));
+
+  // Moradores cadastrados pelo QR code (GET /moradores)
+  let moradores = [];
+  let assinaturaMoradores = "";
+  let timerMoradores = null;
+  let caminhaoRodando = false;
+  const moradorDe = (bloco, apartamento) => moradores.find((m) => m.bloco === bloco && m.apartamento === apartamento);
 
   // Bloco e apartamento ficam lembrados entre os pacotes.
   const ultimaUnidade = guardar.ler("portaria.unidade", {});
@@ -204,8 +221,9 @@ const portaria = (() => {
   campoApto.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); campoRastreio.focus(); } });
   [campoBloco, campoApto, campoRastreio].forEach((campo) =>
     campo.addEventListener("input", () => campo.removeAttribute("aria-invalid")));
+  [campoBloco, campoApto].forEach((campo) => campo.addEventListener("input", mostrarDestinatario));
 
-  form.addEventListener("submit", async (e) => {
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     const bloco = campoBloco.value.trim().toUpperCase();
     const apartamento = campoApto.value.trim();
@@ -218,18 +236,26 @@ const portaria = (() => {
       mostrarRetorno("erro", "Preencha bloco, apartamento e código de rastreio.");
       return;
     }
+    registrar(bloco, apartamento, rastreio, { manual: true });
+  });
 
-    // O porteiro nunca espera: o campo é liberado na hora e o envio segue em
-    // paralelo. Assim nenhum código bipado se perde, mesmo se a API demorar.
+  /**
+   * Registra uma encomenda sem bloquear o porteiro: a linha aparece na hora
+   * como "enviando" e a requisição segue em paralelo. Assim nenhum código
+   * bipado se perde, mesmo se a API demorar.
+   */
+  async function registrar(bloco, apartamento, rastreio, { manual }) {
     const item = {
       id: `tmp-${++contadorTemporario}`, bloco, apartamento, rastreio,
-      enviadoEm: Date.now(), status: "ENVIANDO",
+      nome: moradorDe(bloco, apartamento)?.nome, enviadoEm: Date.now(), status: "ENVIANDO",
     };
     itens.unshift(item);
     itens = itens.slice(0, 100);
-    guardar.salvar("portaria.unidade", { bloco, apartamento });
-    campoRastreio.value = "";
-    campoRastreio.focus();
+    if (manual) {
+      guardar.salvar("portaria.unidade", { bloco, apartamento });
+      campoRastreio.value = "";
+      campoRastreio.focus();
+    }
     renderizar(item.id);
 
     try {
@@ -238,21 +264,27 @@ const portaria = (() => {
       if (linha) linha.dataset.id = dados.encomenda_id;
       Object.assign(item, { id: dados.encomenda_id, ms, status: dados.status });
       salvarSessao();
-      mostrarRetorno("ok",
-        `<strong>202 Accepted · ${fmtMs(ms)}</strong> · ${esc(bloco)}-${esc(apartamento)} · <span class="mono">${esc(rastreio)}</span><br>` +
-        "Pode bipar o próximo. A fila SQS cuida do protocolo e do aviso.");
+      if (manual) {
+        mostrarRetorno("ok",
+          `<strong>202 Accepted · ${fmtMs(ms)}</strong> · ${esc(bloco)}-${esc(apartamento)}${item.nome ? ` (${esc(item.nome)})` : ""} · <span class="mono">${esc(rastreio)}</span><br>` +
+          "Pode bipar o próximo. A fila SQS cuida do protocolo e do aviso.");
+      }
       renderizar();
       acompanhar();
+      return true;
     } catch (erro) {
       itens = itens.filter((i) => i !== item);
       corpo.querySelector(`tr[data-id="${item.id}"]`)?.remove();
       renderizar();
-      // Devolve o código ao campo (se estiver vazio) para tentar de novo com Enter.
-      if (!campoRastreio.value) campoRastreio.value = rastreio;
-      mostrarRetorno("erro",
-        `<strong>Não registrada:</strong> <span class="mono">${esc(rastreio)}</span><br>${esc(erro.message)}`);
+      if (manual) {
+        // Devolve o código ao campo (se estiver vazio) para tentar de novo com Enter.
+        if (!campoRastreio.value) campoRastreio.value = rastreio;
+        mostrarRetorno("erro",
+          `<strong>Não registrada:</strong> <span class="mono">${esc(rastreio)}</span><br>${esc(erro.message)}`);
+      }
+      return false;
     }
-  });
+  }
 
   $("#sessao-limpar").addEventListener("click", () => {
     itens = itens.filter((i) => i.status === "ENVIANDO");
@@ -267,6 +299,86 @@ const portaria = (() => {
     retorno.innerHTML = `${icone(tipo === "ok" ? "check" : "alert")}<div>${html}</div>`;
   }
 
+  /** Mostra para quem é a encomenda, a partir do bloco e apartamento digitados. */
+  function mostrarDestinatario() {
+    const bloco = campoBloco.value.trim().toUpperCase();
+    const apartamento = campoApto.value.trim();
+    const morador = bloco && apartamento ? moradorDe(bloco, apartamento) : null;
+    if (morador) {
+      destinatario.className = "destinatario";
+      destinatario.innerHTML = `${icone("user")}<span>Para <strong>${esc(morador.nome)}</strong>, que recebe o aviso no celular</span>`;
+    } else if (bloco && apartamento && moradores.length) {
+      destinatario.className = "destinatario sem-morador";
+      destinatario.innerHTML = `${icone("user")}<span>Unidade sem morador cadastrado</span>`;
+    } else {
+      destinatario.className = "destinatario";
+      destinatario.textContent = "";
+    }
+    $$(".morador-item").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.bloco === bloco && b.dataset.apto === apartamento)));
+  }
+
+  /* ----- Moradores ----- */
+
+  async function carregarMoradores() {
+    try {
+      const { dados } = await listarMoradores();
+      const assinatura = dados.moradores.map((m) => `${m.unidade}:${m.nome}`).join("|");
+      if (assinatura === assinaturaMoradores) return; // nada mudou: não redesenha
+      const conhecidos = new Set(moradores.map((m) => m.unidade));
+      const primeiraCarga = !assinaturaMoradores && !moradores.length;
+      moradores = dados.moradores;
+      assinaturaMoradores = assinatura;
+      renderizarMoradores(primeiraCarga ? null : conhecidos);
+      mostrarDestinatario();
+    } catch { /* tenta de novo na próxima rodada */ }
+  }
+
+  function renderizarMoradores(conhecidos) {
+    $("#mor-total").textContent = moradores.length;
+    $("#mor-vazio").hidden = moradores.length > 0;
+    botaoCaminhao.disabled = moradores.length === 0 || caminhaoRodando;
+    $("#mor-lista").innerHTML = moradores.map((m) => `
+      <li><button type="button" class="morador-item${conhecidos && !conhecidos.has(m.unidade) ? " novo" : ""}"
+          data-bloco="${esc(m.bloco)}" data-apto="${esc(m.apartamento)}" aria-pressed="false">
+        <span class="unidade">${esc(m.unidade)}</span>
+        <span class="nome">${esc(m.nome)}</span>
+        <span class="sutil">${new Date(m.cadastrado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+      </button></li>`).join("");
+  }
+
+  // Tocar num morador preenche a unidade e deixa o rastreio pronto para bipar.
+  $("#mor-lista").addEventListener("click", (e) => {
+    const botao = e.target.closest(".morador-item");
+    if (!botao) return;
+    campoBloco.value = botao.dataset.bloco;
+    campoApto.value = botao.dataset.apto;
+    [campoBloco, campoApto].forEach((c) => c.removeAttribute("aria-invalid"));
+    mostrarDestinatario();
+    campoRastreio.focus();
+  });
+
+  // "Chegou o caminhão": uma encomenda para cada morador cadastrado, de uma vez.
+  botaoCaminhao.addEventListener("click", async () => {
+    if (!moradores.length || caminhaoRodando) return;
+    caminhaoRodando = true;
+    botaoCaminhao.disabled = true;
+    botaoCaminhao.lastChild.textContent = "Descarregando…";
+    const lista = [...moradores];
+    const resultados = await Promise.all(lista.map((m, i) =>
+      new Promise((pronto) => setTimeout(pronto, i * 60))
+        .then(() => registrar(m.bloco, m.apartamento, rastreioFicticio("CX"), { manual: false }))));
+    const ok = resultados.filter(Boolean).length;
+    mostrarRetorno(ok === lista.length ? "ok" : "erro",
+      `<strong>Caminhão descarregado:</strong> ${ok} de ${lista.length} encomendas registradas, uma para cada morador.<br>` +
+      "Os avisos chegam nos celulares em poucos segundos.");
+    caminhaoRodando = false;
+    botaoCaminhao.lastChild.textContent = "Chegou o caminhão";
+    botaoCaminhao.disabled = moradores.length === 0;
+  });
+
+  /* ----- Bipagens da sessão ----- */
+
   /** Desenha ou atualiza as linhas sem recriá-las, para a barra de passos animar. */
   function renderizar(idNovo) {
     $("#sessao-total").textContent = itens.length;
@@ -279,7 +391,7 @@ const portaria = (() => {
         linha = document.createElement("tr");
         linha.dataset.id = item.id;
         linha.innerHTML = `
-          <td><span class="unidade">${esc(item.bloco)}-${esc(item.apartamento)}</span></td>
+          <td><span class="unidade">${esc(item.bloco)}-${esc(item.apartamento)}</span>${item.nome ? `<span class="nome-sessao">${esc(item.nome)}</span>` : ""}</td>
           <td class="mono">${esc(item.rastreio)}</td>
           <td class="sutil col-hora">${new Date(item.enviadoEm).toLocaleTimeString("pt-BR")}</td>
           <td class="col-progresso">${htmlPassos(item.status)}</td>
@@ -290,7 +402,8 @@ const portaria = (() => {
       atualizarPassos($(".passos", linha), item.status);
       const tempo = $(".tempo", linha);
       if (item.concluidoEm) {
-        tempo.textContent = fmtSegundos(item.concluidoEm - item.enviadoEm);
+        tempo.innerHTML = fmtSegundos(item.concluidoEm - item.enviadoEm) +
+          (item.status === "RETIRADO" ? `<span class="retirada">${icone("hand")}retirada</span>` : "");
         tempo.className = "num tempo";
         tempo.title = "Do registro na portaria até o aviso ao morador";
       } else if (item.status === "ENVIANDO") {
@@ -303,29 +416,33 @@ const portaria = (() => {
     });
   }
 
-  const estaRecente = (item) => Date.now() - item.enviadoEm < 5 * 60 * 1000;
+  const estaRecente = (item) => Date.now() - item.enviadoEm < 10 * 60 * 1000;
 
-  /** Consulta GET /encomendas/{id} das encomendas pendentes até virarem NOTIFICADO. */
+  /**
+   * Acompanha as encomendas da sessão com uma única consulta (GET /encomendas)
+   * por segundo, até cada uma ser avisada e, depois, retirada pelo morador.
+   */
   function acompanhar() {
     if (timer) return;
     timer = setInterval(async () => {
       if (consultando) return;
-      const pendentes = itens.filter((i) => i.status !== "NOTIFICADO" && i.status !== "ENVIANDO" && estaRecente(i));
+      const pendentes = itens.filter((i) => i.status !== "RETIRADO" && i.status !== "ENVIANDO" && estaRecente(i));
       if (!pendentes.length) { clearInterval(timer); timer = null; renderizar(); return; }
       consultando = true;
-      await Promise.all(pendentes.slice(0, 12).map(async (item) => {
-        try {
-          const { dados } = await buscarEncomenda(item.id);
-          if (dados.status !== item.status) {
-            item.status = dados.status;
-            if (item.status === "NOTIFICADO") item.concluidoEm = Date.now();
-          }
-        } catch { /* tenta de novo na próxima rodada */ }
-      }));
+      try {
+        const { dados } = await listarEncomendas();
+        const porId = new Map(dados.encomendas.map((e) => [e.encomenda_id, e]));
+        pendentes.forEach((item) => {
+          const atual = porId.get(item.id);
+          if (!atual || atual.status === item.status) return;
+          item.status = atual.status;
+          if (!item.concluidoEm && (atual.status === "NOTIFICADO" || atual.status === "RETIRADO")) item.concluidoEm = Date.now();
+        });
+        salvarSessao();
+        renderizar();
+      } catch { /* tenta de novo na próxima rodada */ }
       consultando = false;
-      salvarSessao();
-      renderizar();
-    }, 700);
+    }, 1000);
   }
 
   return {
@@ -333,8 +450,11 @@ const portaria = (() => {
     entrar() {
       renderizar();
       acompanhar();
+      carregarMoradores();
+      timerMoradores = setInterval(carregarMoradores, 3000);
       (campoBloco.value && campoApto.value ? campoRastreio : campoBloco).focus();
     },
+    sair() { clearInterval(timerMoradores); },
   };
 })();
 telas.portaria = portaria;
@@ -365,6 +485,7 @@ const encomendas = (() => {
     ["RECEBIDO_PORTARIA", "Recebido"],
     ["PROTOCOLO_GERADO", 'Protocolo<span class="so-largo">&nbsp;gerado</span>'],
     ["NOTIFICADO", "Notificado"],
+    ["RETIRADO", "Retirado"],
   ];
 
   async function carregar() {
@@ -416,7 +537,7 @@ const encomendas = (() => {
 
     corpo.innerHTML = lista.map((e) => `
       <tr tabindex="0" data-id="${esc(e.encomenda_id)}">
-        <td><span class="unidade">${esc(unidade(e))}</span></td>
+        <td><span class="unidade">${esc(unidade(e))}</span>${e.destinatario ? `<span class="nome-sessao">${esc(e.destinatario)}</span>` : ""}</td>
         <td class="mono">${esc(e.rastreio)}</td>
         <td>${selo(e.status)}</td>
         <td class="sutil">${fmtDataHora(e.recebido_em)}</td>
@@ -492,6 +613,7 @@ const detalhe = (() => {
       ["m1", "clock", "Recebida na portaria", e.recebido_em, "Lambda RegistrarPacote gravou no DynamoDB"],
       ["m2", "file", "Protocolo emitido", e.protocolo_emitido_em, "Aguardando a Lambda ProcessarProtocolo"],
       ["m3", "check", "Morador notificado", e.notificado_em, "Aguardando o aviso pelo SNS"],
+      ["m4", "hand", "Retirada pelo morador", e.retirado_em, "Aguardando o morador confirmar a retirada"],
     ];
     $("#drawer-titulo").textContent = e.protocolo ? `Encomenda ${e.protocolo}` : "Encomenda";
     corpo.innerHTML = `
@@ -512,6 +634,7 @@ const detalhe = (() => {
       <section>
         <h3 class="secao-titulo">Dados</h3>
         <dl class="dados">
+          ${e.destinatario ? `<dt>Destinatário</dt><dd>${esc(e.destinatario)}</dd>` : ""}
           <dt>Rastreio</dt><dd><span class="mono">${esc(e.rastreio)}</span>${botaoCopiar(e.rastreio)}</dd>
           <dt>Encomenda</dt><dd><span class="mono">${esc(e.encomenda_id)}</span>${botaoCopiar(e.encomenda_id)}</dd>
           <dt>Protocolo</dt><dd class="mono">${esc(e.protocolo || "–")}</dd>
@@ -682,8 +805,6 @@ const pico = (() => {
     simular(quantidade, bloco);
   });
 
-  // Código fictício no formato dos Correios: 2 letras + 9 dígitos + BR.
-  const rastreioFicticio = () => `SM${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}BR`;
   const aptoAleatorio = () => `${1 + Math.floor(Math.random() * 4)}0${1 + Math.floor(Math.random() * 8)}`;
 
   async function simular(quantidade, bloco) {

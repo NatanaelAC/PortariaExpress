@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Portal do morador · PortariaExpress</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 12l7-4 7 4v8l-7 4-7-4z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M9 12l7 4 7-4M16 16v8' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="morador.js" defer></script>
+</head>
+<body class="pagina-morador">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12M7.5 4.2l9 5.2"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 11V6a2 2 0 1 1 4 0v4M11 10V4a2 2 0 1 1 4 0v6M15 10V6a2 2 0 1 1 4 0v8a8 8 0 0 1-8 8h-1a7 7 0 0 1-5.6-2.8L2 16a2 2 0 0 1 3.2-2.4L7 16"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="m-topo">
+    <span class="brand-mark"><svg><use href="#i-package"/></svg></span>
+    <div>
+      <strong>PortariaExpress</strong>
+      <span>Portal do morador</span>
+    </div>
+  </header>
+
+  <main class="m-conteudo">
+    <!-- Cadastro -->
+    <section id="m-cadastro" hidden>
+      <h1>Cadastre sua unidade</h1>
+      <p class="m-lead">Quando a portaria registrar uma encomenda para você, o aviso aparece nesta página na hora.</p>
+
+      <form class="card m-form" id="form-cadastro" autocomplete="off" novalidate>
+        <label class="field">
+          <span>Seu nome</span>
+          <input class="input" id="cad-nome" maxlength="40" required placeholder="Como a portaria vai te chamar" autocomplete="given-name">
+        </label>
+        <div class="row-2">
+          <label class="field">
+            <span>Bloco</span>
+            <input class="input input-unidade" id="cad-bloco" maxlength="4" required placeholder="A" autocapitalize="characters">
+          </label>
+          <label class="field">
+            <span>Apartamento</span>
+            <input class="input input-unidade" id="cad-apto" maxlength="6" required inputmode="numeric" placeholder="101">
+          </label>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" id="cad-botao">Cadastrar e esperar encomendas</button>
+        <div class="retorno" id="cad-retorno" role="status" aria-live="polite"></div>
+      </form>
+      <p class="m-nota">Demonstração da disciplina de Computação em Nuvem (ULBRA). Pode usar só o primeiro nome.</p>
+    </section>
+
+    <!-- Painel do morador -->
+    <section id="m-painel" hidden>
+      <div class="m-ola">
+        <div>
+          <h1 id="m-nome">Olá</h1>
+          <p class="m-unidade" id="m-unidade"></p>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" id="m-som" aria-pressed="false"><svg><use href="#i-volume"/></svg><span>Ativar som</span></button>
+      </div>
+
+      <div class="m-conexao" id="m-conexao"><span class="ponto" aria-hidden="true"></span><span>Conectando…</span></div>
+
+      <div id="m-aviso" class="m-aviso" role="alert" hidden></div>
+
+      <h2 class="grupo-titulo m-subtitulo">Suas encomendas</h2>
+      <div id="m-lista" class="m-lista"></div>
+
+      <button class="m-sair" type="button" id="m-sair">Não é você? Cadastrar outra unidade</button>
+    </section>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+</body>
+</html>
