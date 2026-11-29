@@ -41,8 +41,12 @@ flowchart TD
 | Lambda | `RegistrarPacote` | Valida, grava no DynamoDB, enfileira o ID e responde `202` |
 | Lambda | `ProcessarProtocolo` | Gera o protocolo no S3 e avisa o morador pelo SNS |
 | Lambda | `ConsultarEncomenda` | Lista encomendas ou devolve uma pelo ID |
+| Lambda | `Moradores` | Cadastra o morador (cria a fila dele e a inscrição no SNS) e lista os cadastrados |
+| Lambda | `PortalMorador` | Entrega ao celular os avisos que o SNS deixou na fila do morador e confirma a retirada |
 | SQS | `fila-encomendas-portaria` + DLQ | Absorve picos; mensagens que falham 3 vezes vão para a DLQ |
-| DynamoDB | `Encomendas` | Dados e status (`RECEBIDO_PORTARIA` → `PROTOCOLO_GERADO` → `NOTIFICADO`) |
+| SQS | `avisos-morador-<unidade>` | Uma fila por morador cadastrado, onde o SNS entrega os avisos dele |
+| DynamoDB | `Encomendas` | Dados e status (`RECEBIDO_PORTARIA` → `PROTOCOLO_GERADO` → `NOTIFICADO` → `RETIRADO`) |
+| DynamoDB | `Moradores` | Um morador por unidade (nome, token, fila e inscrição no SNS) |
 | S3 | `protocolos-portaria-express` | Protocolos digitais (JSON) para histórico e auditoria |
 | S3 | `portaria-express-web` | Frontend (site estático), servido na mesma porta da API |
 | SNS | `aviso-encomenda-morador` | Aviso ao morador, filtrado por bloco/apartamento |
@@ -56,23 +60,32 @@ flowchart TD
 ├── lambdas/
 │   ├── registrar_pacote/app.py   # Lambda 1: POST /encomendas
 │   ├── processar_protocolo/app.py# Lambda 2: consome a fila SQS
-│   └── consultar_encomenda/app.py# Lambda 3: GET /encomendas e /encomendas/{id}
+│   ├── consultar_encomenda/app.py# Lambda 3: GET /encomendas e /encomendas/{id}
+│   ├── moradores/app.py          # Lambda 4: POST e GET /moradores
+│   └── portal_morador/app.py     # Lambda 5: avisos do morador e retirada
 ├── frontend/
 │   ├── index.html                # telas: Portaria, Encomendas, Morador, Simular pico
 │   ├── styles.css
-│   └── app.js                    # chamadas à API e lógica de cada tela
+│   ├── app.js                    # chamadas à API e lógica de cada tela
+│   ├── morador.html / morador.js # portal do morador (celular, via QR code)
+│   └── apresentacao.html         # slides (arquivo único, gerado a partir de doc/apresentacao/)
 ├── infra/
 │   ├── confianca-lambda.json     # quem pode assumir a role (o serviço Lambda)
-│   └── permissoes-lambda.json    # o que as Lambdas podem acessar
+│   ├── permissoes-lambda.json    # o que as Lambdas podem acessar
+│   └── nginx-publico.conf        # proxy público: só a página do morador
 ├── scripts/
 │   ├── config.sh                 # nomes dos recursos e endpoint (compartilhado)
 │   ├── provisionar.sh            # cria toda a infraestrutura (e publica o frontend)
 │   ├── publicar_frontend.sh      # republica só o frontend no S3
 │   ├── testar.sh                 # teste ponta a ponta
 │   ├── simular_pico.sh           # bipa 50 pacotes seguidos
-│   └── testar_dlq.sh             # demonstra a dead-letter queue
+│   ├── testar_dlq.sh             # demonstra a dead-letter queue
+│   ├── demo.sh                   # abre o ngrok, grava o QR code e abre slides e portaria
+│   ├── limpar_demo.sh            # apaga moradores e encomendas (antes da aula)
+│   └── montar_apresentacao.py    # gera frontend/apresentacao.html a partir de doc/apresentacao/
 └── doc/
     ├── arquitetura.md            # documento de definição e arquitetura
+    ├── apresentacao/             # fonte dos slides: slides.html, ícones, capturas de tela
     └── context/                  # material de referência da disciplina
 ```
 
@@ -111,7 +124,7 @@ O site fica no bucket S3 `portaria-express-web` e é servido pela mesma porta da
 
 | Tela | Para quem | O que faz | Rota da API |
 | --- | --- | --- | --- |
-| **Portaria** | Porteiro | Bloco, apartamento e código de rastreio; Enter registra e o campo já fica pronto para o próximo pacote. Cada bipagem mostra o andamento ao vivo (Recebido → Protocolo → Notificado). | `POST /encomendas`, `GET /encomendas/{id}` |
+| **Portaria** | Porteiro | Bloco, apartamento e código de rastreio; Enter registra e o campo já fica pronto para o próximo pacote. Cada bipagem mostra o andamento ao vivo (Recebido → Protocolo → Notificado → retirada). O painel **Moradores** lista quem se cadastrou pelo QR code: tocar num morador preenche a unidade. **Chegou o caminhão** registra uma encomenda para cada morador. | `POST /encomendas`, `GET /encomendas`, `GET /moradores` |
 | **Encomendas** | Síndico | Tabela com todas as encomendas, filtros por status, bloco, apartamento e rastreio. Clicar numa linha abre os detalhes e o protocolo salvo no S3. | `GET /encomendas` |
 | **Morador** | Morador | Mostra as encomendas da unidade e o protocolo para retirar na portaria. | `GET /encomendas?bloco=&apartamento=` |
 | **Simular pico** | Apresentação | Bipa N pacotes seguidos e mostra num gráfico os enviados contra os notificados; a distância entre as linhas é a fila SQS. | `POST /encomendas`, `GET /encomendas` |
@@ -154,6 +167,44 @@ aws_local logs filter-log-events --log-group-name /aws/lambda/ProcessarProtocolo
 ```
 
 Depois de alterar o código de uma Lambda, rode `./scripts/provisionar.sh` de novo: ele atualiza as funções sem duplicar recursos. Para começar do zero, use `docker compose down && docker compose up -d`, porque o LocalStack não guarda nada entre reinícios.
+
+## Apresentação e demonstração com a turma
+
+Os slides ficam em `http://localhost:4566/portaria-express-web/apresentacao.html` (← → navegam, F deixa em tela cheia). O slide "Demonstração" mostra um QR code para a página do morador e um placar ao vivo.
+
+Os slides são um único arquivo HTML (CSS, JavaScript, ícones e capturas embutidos). Para editar, mude `doc/apresentacao/slides.html` e gere de novo:
+
+```bash
+python3 scripts/montar_apresentacao.py && ./scripts/publicar_frontend.sh
+```
+
+Os ícones são os oficiais de cada serviço (CC0, lista em `doc/apresentacao/icones/creditos.json`). O gerador de QR code (qrcode-generator, licença MIT) vai embutido no arquivo.
+
+Antes da aula:
+
+```bash
+docker compose up -d            # LocalStack + proxy público (porta 8080)
+./scripts/provisionar.sh        # infraestrutura, Lambdas, API e site
+./scripts/limpar_demo.sh        # apaga moradores e encomendas dos ensaios
+./scripts/demo.sh               # abre o ngrok, gera o QR code, abre slides e portaria
+```
+
+Deixe o terminal do `demo.sh` aberto durante a apresentação (Ctrl+C encerra o túnel). Para um endereço fixo do ngrok: `NGROK_DOMAIN=seu-dominio.ngrok-free.app ./scripts/demo.sh`.
+
+Durante a demonstração:
+
+1. Os alunos leem o QR code, cadastram nome, bloco e apartamento (uma unidade por pessoa) e deixam a página aberta.
+2. Na Portaria, os cadastrados aparecem no painel **Moradores**. Tocar num morador preenche a unidade; bipe ou digite um código e pressione Enter.
+3. Em poucos segundos o celular do aluno toca, vibra (Android) e mostra o aviso entregue pelo SNS, com o protocolo. O aluno toca em **Já retirei na portaria** e a encomenda vira `RETIRADO`.
+4. **Chegou o caminhão** registra uma encomenda para cada morador de uma vez: a sala inteira recebe o aviso quase junto.
+
+Segurança: o ngrok expõe só a porta 8080, onde um nginx (`infra/nginx-publico.conf`) deixa passar apenas a página do morador e as três rotas que ela usa. A portaria, os slides e o LocalStack ficam acessíveis só no seu computador. Cada morador recebe um token no cadastro e só ele lê os próprios avisos.
+
+Observações:
+
+- No primeiro acesso, o ngrok gratuito mostra uma página de aviso; o aluno toca em "Visit Site".
+- O som só toca depois de um toque na página (regra dos navegadores): o próprio botão de cadastro libera; se o aluno recarregar a página, ele toca em "Ativar som". O iPhone não vibra pelo navegador.
+- O aviso aparece com a página aberta; com a aba em segundo plano, a consulta fica mais espaçada.
 
 ## Moradores de exemplo
 
