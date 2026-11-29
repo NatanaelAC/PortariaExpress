@@ -29,7 +29,7 @@ window.PORTARIA_CONFIG = {
 EOF
 
 # no-cache: o navegador sempre busca a versão mais nova depois de republicar.
-aws_local s3 sync frontend/ "s3://$BUCKET_SITE/" --delete --exclude config.js \
+aws_local s3 sync frontend/ "s3://$BUCKET_SITE/" --delete --exclude config.js --exclude demo.js \
   --cache-control no-cache >/dev/null
 aws_local s3 cp build/config.js "s3://$BUCKET_SITE/config.js" \
   --content-type application/javascript --cache-control no-cache >/dev/null
