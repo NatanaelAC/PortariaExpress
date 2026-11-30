@@ -57,9 +57,11 @@
 
     /* Entrada: uma vez, curta, só quando o slide aparece */
     .js .entra { opacity: 0; transform: translateY(1.4cqh); }
-    .js .visto .entra { opacity: 1; transform: none; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
-    .js .visto .entra.d1 { transition-delay: 0.08s; }
-    .js .visto .entra.d2 { transition-delay: 0.16s; }
+    .js .ativo .entra { opacity: 1; transform: none; transition: opacity 0.55s var(--ease), transform 0.55s var(--ease); }
+    .js .ativo .entra.d1 { transition-delay: 0.45s; }
+    .js .ativo .entra.d2 { transition-delay: 0.65s; }
+    .js .ativo .entra.d3 { transition-delay: 0.85s; }
+    .js .ativo .entra.d4 { transition-delay: 1.05s; }
 
     /* Marca (wordmark) */
     .marca { display: flex; align-items: center; gap: 0.8cqw; font-weight: 600; font-size: 1.35cqw; letter-spacing: -0.01em; }
@@ -89,7 +91,7 @@
     .faixa-min { width: 13.9%; background: var(--ink); }
     .faixa-max { width: 100%; background: rgba(10, 10, 10, 0.16); }
     .faixa-nossa { width: 0.42%; min-width: 0.7cqw; background: var(--accent); }
-    .js .visto .trilho i { animation: cresce 0.9s var(--ease) both 0.15s; }
+    .js .ativo .trilho i { animation: cresce 1.6s var(--ease) both 0.7s; }
     @keyframes cresce { from { transform: scaleX(0); } }
     .escala { grid-column: 2; display: flex; justify-content: space-between; font: 400 0.9cqw var(--mono); color: var(--muted); margin-top: -1.2cqw; }
 
@@ -119,6 +121,42 @@
     .tabela .qtd { text-align: right; white-space: nowrap; font: 400 1.05cqw var(--mono); color: var(--muted); }
     .ambiente { margin-top: auto; display: flex; align-items: center; gap: 1cqw; font-size: 1.15cqw; color: var(--muted); }
     .ambiente .ic { width: 2.2cqw; height: 2.2cqw; }
+
+    /* ---------- Fluxo animado (diagrama "Como as partes se comunicam", do documento) ---------- */
+    .fluxo-quadro { display: grid; grid-template-columns: 1fr 60cqw; column-gap: 3cqw; align-items: center; }
+    .fluxo-texto { display: flex; flex-direction: column; align-self: stretch; justify-content: center; }
+    .fases { margin-top: 2.4cqw; display: flex; flex-direction: column; gap: 1.4cqw; }
+    .fases li { display: grid; grid-template-columns: 2cqw 1fr; column-gap: 0.8cqw; font-size: 1.15cqw; line-height: 1.4; color: var(--muted); transition: color 0.35s; }
+    .fases .n { display: grid; place-items: center; width: 1.8cqw; height: 1.8cqw; border-radius: 50%; border: 1px solid var(--line); font: 500 0.95cqw var(--mono); transition: background 0.35s, color 0.35s, border-color 0.35s; }
+    .fases strong { display: block; font-size: 1.3cqw; font-weight: 500; color: var(--muted); transition: color 0.35s; }
+    .fases li.feita strong { color: var(--ink); }
+    .fases li.feita .n { border-color: var(--accent); color: var(--accent); }
+    .fases li.atual, .fases li.atual strong { color: var(--ink); }
+    .fases li.atual .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .repetir { margin-top: 2cqw; align-self: flex-start; font: 400 1cqw var(--mono); color: var(--muted); background: none; border: 0; padding: 0.4cqw 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .repetir:hover { color: var(--ink); border-color: var(--ink); }
+    .fluxo-mapa { position: relative; width: 60cqw; aspect-ratio: 1000 / 700; }
+    .fluxo-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .fundo-aresta, .aresta { fill: none; }
+    .fundo-aresta { stroke: rgba(10, 10, 10, 0.14); stroke-width: 2; }
+    .aresta { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.7s var(--ease); }
+    .aresta.on { stroke-dashoffset: 0; }
+    .aresta.feita { marker-end: url(#fluxo-seta); }
+    .elab { font: 500 15px var(--mono); fill: var(--ink); opacity: 0; transition: opacity 0.4s; }
+    .elab.on { opacity: 1; }
+    .pacote { fill: var(--ink); opacity: 0; }
+    .fno { position: absolute; width: 0; height: 0; opacity: 0.32; transition: opacity 0.45s; }
+    .fno.on { opacity: 1; }
+    .ficon { position: absolute; left: -2.1cqw; top: -2.1cqw; width: 4.2cqw; height: 4.2cqw; }
+    .ficon .ic { width: 100%; height: 100%; border-radius: 0.6cqw; }
+    .ficon.glifo { display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--ink); border-radius: 0.6cqw; }
+    .ficon.glifo .ic { width: 2.2cqw; height: 2.2cqw; }
+    .fno.on .ficon { animation: acende 0.6s var(--ease); }
+    @keyframes acende { from { transform: scale(0.88); } }
+    .fnome { position: absolute; top: 2.55cqw; left: -8cqw; width: 16cqw; text-align: center; font-size: 1.15cqw; font-weight: 500; line-height: 1.25; }
+    .fnome span { display: block; margin-top: 0.15cqw; font: 400 0.8cqw/1.3 var(--mono); color: var(--muted); }
+    .fluxo-estatico .fno, .fluxo-estatico .elab { opacity: 1; }
+    .fluxo-estatico .aresta { stroke-dashoffset: 0; marker-end: url(#fluxo-seta); }
 
     /* ---------- 5. O que trafega ---------- */
     .artefatos { margin-top: 3cqw; display: grid; grid-template-columns: 0.95fr 1.1fr 1.25fr; gap: 1.4cqw; align-items: start; }
@@ -183,14 +221,114 @@
     body.no-escuro .pontos button:not([aria-current="true"]) { background: #5c5c5c; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+
+    /* ================= Animação do deck: tudo reinicia a cada visita ao slide ================= */
+    .barra-topo { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 6; }
+    .barra-topo i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 0.6s var(--ease); }
+    body.no-escuro .barra-topo i { background: #6fcf8f; }
+
+    /* Títulos: palavra por palavra, saindo de uma máscara */
+    .pl { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+    .pl > i { display: inline-block; font-style: normal; }
+    .js .pl > i { transform: translateY(108%); }
+    .js .ativo .pl > i { transform: none; transition: transform 0.85s var(--ease); transition-delay: calc(var(--k) * 0.07s + 0.12s); }
+    .js .ativo h1[data-letras] .pl > i { transition-delay: calc(var(--k) * 0.05s + 0.2s); }
+
+    .servicos-linha .ic:nth-child(1) { --k: 0; } .servicos-linha .ic:nth-child(2) { --k: 1; } .servicos-linha .ic:nth-child(3) { --k: 2; }
+    .servicos-linha .ic:nth-child(4) { --k: 3; } .servicos-linha .ic:nth-child(5) { --k: 4; } .servicos-linha .ic:nth-child(6) { --k: 5; }
+    /* Capa: ícones entram em sequência; a captura de tela desliza e deriva devagar */
+    .js .servicos-linha .ic { opacity: 0; transform: scale(0.5); }
+    .js .ativo .servicos-linha .ic { opacity: 1; transform: none; transition: opacity 0.4s, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--k) * 0.09s + 0.9s); }
+    .js .tela { transform: translateX(4cqw) scale(0.96); }
+    .js .ativo .tela { transform: none; transition: opacity 0.7s var(--ease), transform 1s var(--ease); }
+    .js .ativo .tela img { animation: deriva 16s ease-out 0.6s both; transform-origin: 20% 15%; }
+    @keyframes deriva { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+    /* Problema: a espera do porteiro enche devagar; o nosso tempo quase não aparece */
+    .js .ativo .faixa-nossa { animation-duration: 0.35s; animation-delay: 1.9s; }
+    .escala span { opacity: 0; }
+    .js .ativo .escala span { opacity: 1; transition: opacity 0.4s; transition-delay: calc(var(--k) * 0.18s + 0.8s); }
+
+    /* Arquitetura: um pacote percorre cada raia e acende os nós por onde passa */
+    .raia:nth-child(1) { --base: 0.6s; }
+    .raia:nth-child(2) { --base: 3.4s; }
+    .no:nth-child(1) { --k: 0; } .no:nth-child(2) { --k: 1; } .no:nth-child(3) { --k: 2; }
+    .no:nth-child(4) { --k: 3; } .no:nth-child(5) { --k: 4; } .no:nth-child(6) { --k: 5; }
+    .js .no { opacity: 0.18; transform: translateY(0.8cqw) scale(0.92); }
+    .js .ativo .no { opacity: 1; transform: none; transition: opacity 0.5s, transform 0.7s cubic-bezier(0.34, 1.4, 0.64, 1); transition-delay: calc(var(--k) * 0.4s + var(--base)); }
+    .js .ativo .nos::before { animation: tracar 2.4s linear var(--base) both; transform-origin: left; }
+    @keyframes tracar { from { transform: scaleX(0); } }
+    .nos::after { content: ""; position: absolute; top: calc(2.2cqw - 0.4cqw); left: 3%; width: 0.8cqw; height: 0.8cqw; border-radius: 50%; background: #6fcf8f; box-shadow: 0 0 1cqw #6fcf8f; opacity: 0; }
+    .js .ativo .nos::after { animation: viaja 2.4s linear var(--base) both; }
+    @keyframes viaja { 0% { left: 3%; opacity: 1; } 97% { left: 96%; opacity: 1; } 100% { left: 96%; opacity: 0; } }
+    .js .ativo .no-fim .glifo, .js .ativo .raia:nth-child(2) .no:last-child .glifo { animation: anel 1.2s ease-out calc(var(--base) + 2.1s) both; }
+    @keyframes anel { 0% { box-shadow: 0 0 0 0 rgba(111, 207, 143, 0.75); } 100% { box-shadow: 0 0 0 1.5cqw rgba(111, 207, 143, 0); } }
+
+    /* Serviços: as linhas entram uma a uma e cada ícone dá um pulo */
+    .tabela tbody tr:nth-child(1) { --k: 0; } .tabela tbody tr:nth-child(2) { --k: 1; } .tabela tbody tr:nth-child(3) { --k: 2; }
+    .tabela tbody tr:nth-child(4) { --k: 3; } .tabela tbody tr:nth-child(5) { --k: 4; } .tabela tbody tr:nth-child(6) { --k: 5; }
+    .js .tabela tbody tr { opacity: 0; transform: translateX(-2cqw); }
+    .js .ativo .tabela tbody tr { opacity: 1; transform: none; transition: opacity 0.55s var(--ease), transform 0.7s var(--ease); transition-delay: calc(var(--k) * 0.14s + 0.55s); }
+    .js .tabela td:first-child .ic { transform: scale(0.5); }
+    .js .ativo .tabela td:first-child .ic { transform: none; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--k) * 0.14s + 0.75s); }
+    .js .ambiente .ic { transform: scale(0.5); opacity: 0; }
+    .js .ativo .ambiente .ic { transform: none; opacity: 1; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s; transition-delay: 1.7s; }
+
+    /* O que trafega: os cartões sobem, o JSON é escrito linha a linha, a linha do tempo se desenha */
+    .artefato:nth-child(1) { --b: 0.5s; } .artefato:nth-child(2) { --b: 0.75s; } .artefato:nth-child(3) { --b: 1s; }
+    .js .artefato { opacity: 0; transform: translateY(2.4cqh); }
+    .js .ativo .artefato { opacity: 1; transform: none; transition: opacity 0.6s var(--ease), transform 0.8s var(--ease); transition-delay: calc(var(--b) - 0.2s); }
+    .js .linha { opacity: 0; }
+    .js .ativo .linha { opacity: 1; transition: opacity 0.25s; transition-delay: calc(var(--l) * 0.07s + var(--b)); }
+    .artefato > p { transition: opacity 0.5s; }
+    .js .artefato > p { opacity: 0; }
+    .js .ativo .artefato > p { opacity: 1; transition-delay: calc(var(--b) + 1s); }
+    .js .ativo .ciclo ol::before { animation: tracar 2.2s var(--ease) 2s both; transform-origin: left; }
+    .ciclo li:nth-child(1) { --k: 0; } .ciclo li:nth-child(2) { --k: 1; } .ciclo li:nth-child(3) { --k: 2; } .ciclo li:nth-child(4) { --k: 3; }
+    .js .ciclo li::before { transform: scale(0); }
+    .js .ativo .ciclo li::before { transform: none; transition: transform 0.5s cubic-bezier(0.34, 1.8, 0.64, 1); transition-delay: calc(var(--k) * 0.6s + 2s); }
+    .js .ciclo li strong, .js .ciclo li span { opacity: 0; }
+    .js .ativo .ciclo li strong, .js .ativo .ciclo li span { opacity: 1; transition: opacity 0.5s; transition-delay: calc(var(--k) * 0.6s + 2.1s); }
+
+    /* Falhas: cada situação aparece com a resposta ao lado */
+    .falhas > :nth-child(1), .falhas > :nth-child(2) { --k: 0; } .falhas > :nth-child(3), .falhas > :nth-child(4) { --k: 1; }
+    .falhas > :nth-child(5), .falhas > :nth-child(6) { --k: 2; } .falhas > :nth-child(7), .falhas > :nth-child(8) { --k: 3; }
+    .falhas > :nth-child(9), .falhas > :nth-child(10) { --k: 4; }
+    .js .falhas > * { opacity: 0; transform: translateX(-1.2cqw); }
+    .js .ativo .falhas > * { opacity: 1; transform: none; transition: opacity 0.6s var(--ease), transform 0.7s var(--ease); transition-delay: calc(var(--k) * 0.45s + 0.5s); }
+    .js .ativo .falhas > dd { transition-delay: calc(var(--k) * 0.45s + 0.75s); }
+
+    /* Demonstração: leitura do QR code, celular que flutua */
+    .qr { position: relative; }
+    .qr::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 0.3cqw; background: #1f6b3a; box-shadow: 0 0 1.2cqw #1f6b3a; opacity: 0; }
+    .js .ativo .qr::after { animation: varre 1.8s var(--ease) 0.9s both; }
+    @keyframes varre { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 99%; opacity: 0; } }
+    .js .qr { transform: scale(0.94); }
+    .js .ativo .qr { transform: none; transition: transform 0.9s var(--ease); }
+    .passos li:nth-child(1) { --k: 0; } .passos li:nth-child(2) { --k: 1; } .passos li:nth-child(3) { --k: 2; }
+    .js .passos li { opacity: 0; transform: translateX(-1.4cqw); }
+    .js .ativo .passos li { opacity: 1; transform: none; transition: opacity 0.6s var(--ease), transform 0.7s var(--ease); transition-delay: calc(var(--k) * 0.3s + 0.8s); }
+    .js .ativo .celular { animation: flutua 5s ease-in-out 1.6s infinite; }
+    @keyframes flutua { 50% { translate: 0 -0.7cqw; } }
+    .nomes li { animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @keyframes pop { from { opacity: 0; transform: scale(0.7); } }
+
+    /* Perguntas: a lista do repositório aparece linha a linha */
+    .onde li:nth-child(1) { --k: 0; } .onde li:nth-child(2) { --k: 1; } .onde li:nth-child(3) { --k: 2; } .onde li:nth-child(4) { --k: 3; }
+    .js .onde li { opacity: 0; transform: translateY(1cqw); }
+    .js .ativo .onde li { opacity: 1; transform: none; transition: opacity 0.6s var(--ease), transform 0.7s var(--ease); transition-delay: calc(var(--k) * 0.14s + 1s); }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .js .entra, .js .visto .entra { opacity: 1; transform: none; transition: none; }
-      .js .visto .trilho i, .placar strong.subiu { animation: none; }
+      .js .entra, .js .ativo .entra, .js .pl > i, .js .no, .js .artefato, .js .linha, .js .artefato > p, .js .tabela tbody tr,
+      .js .falhas > *, .js .passos li, .js .onde li, .js .servicos-linha .ic, .js .tela, .js .qr, .js .ambiente .ic,
+      .js .tabela td:first-child .ic, .js .ciclo li::before, .js .ciclo li strong, .js .ciclo li span { opacity: 1; transform: none; transition: none; }
+      *, *::before, *::after { animation: none !important; }
     }
   </style>
 </head>
 <body>
+  <div class="barra-topo" aria-hidden="true"><i id="barra-topo" style="transform: scaleX(0.1)"></i></div>
   <nav class="pontos" id="pontos" aria-label="Slides"></nav>
   <div class="contador" aria-hidden="true"><span id="atual">01</span> / <span id="total">08</span></div>
 
@@ -276,11 +414,11 @@
         <dl class="grafico entra d2" aria-label="Tempo do porteiro para registrar 50 pacotes">
           <dt>Tudo na hora<span>cada bipagem espera o processamento</span></dt>
           <div class="trilho"><i class="faixa-max"></i><i class="faixa-min"></i></div>
-          <dd>2 a 12 min</dd>
+          <dd><span data-conta="2">2</span> a <span data-conta="12">12</span> min</dd>
           <dt>PortariaExpress<span>registra e libera a tela</span></dt>
           <div class="trilho"><i class="faixa-nossa"></i></div>
-          <dd>3,0 s</dd>
-          <div class="escala" aria-hidden="true"><span>0</span><span>4 min</span><span>8 min</span><span>12 min</span></div>
+          <dd><span data-conta="3" data-dec="1">3,0</span> s</dd>
+          <div class="escala" aria-hidden="true"><span style="--k:0">0</span><span style="--k:1">4 min</span><span style="--k:2">8 min</span><span style="--k:3">12 min</span></div>
         </dl>
         <p class="fonte">Tempo do porteiro para 50 pacotes, medido no LocalStack: 50 bipagens em 3,0 s (60 ms cada). O processamento completo de um pacote levou de 2 a 15 s; a primeira linha multiplica esse intervalo por 50.</p>
       </div></div>
@@ -415,7 +553,7 @@
     <g>
         <rect fill="url(#aws-api-gateway-3-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M109.008,178.023565 L118.4,178.023565 L118.4,171.568956 L109.008,171.568956 L109.008,178.023565 Z M124.8,178.023565 L134.4,178.023565 L134.4,171.568956 L124.8,171.568956 L124.8,178.023565 Z M86.4,46.8142756 L44.8,67.4625696 L44.8,195.818922 L86.4,209.886742 L86.4,46.8142756 Z M92.8,87.6590406 L92.8,171.568956 L102.4,171.568956 L102.4,178.023565 L92.8,178.023565 L92.8,214.372696 C92.8,215.411888 92.304,216.386533 91.4688,216.993267 C90.9184,217.393452 90.2624,217.6 89.6,217.6 C89.2608,217.6 88.9152,217.545136 88.5824,217.43218 L40.5824,201.202066 C39.2768,200.759925 38.4,199.527095 38.4,198.142581 L38.4,65.4519587 C38.4,64.225583 39.0944,63.0992538 40.1888,62.5570666 L88.1888,38.7331052 C89.1776,38.2393276 90.352,38.2974191 91.2896,38.8880158 C92.2272,39.4753852 92.8,40.51135 92.8,41.6279973 L92.8,81.204432 L102.4,81.204432 L102.4,87.6590406 L92.8,87.6590406 Z M140.8,178.023565 L150.4,178.023565 L150.4,171.568956 L140.8,171.568956 L140.8,178.023565 Z M141.008,87.6590406 L150.4,87.6590406 L150.4,81.204432 L141.008,81.204432 L141.008,87.6590406 Z M125.008,87.6590406 L134.4,87.6590406 L134.4,81.204432 L125.008,81.204432 L125.008,87.6590406 Z M109.008,87.6590406 L118.4,87.6590406 L118.4,81.204432 L109.008,81.204432 L109.008,87.6590406 Z M211.2,67.4625696 L169.6,46.8142756 L169.6,209.886742 L211.2,195.818922 L211.2,67.4625696 Z M217.6,198.142581 C217.6,199.527095 216.7232,200.759925 215.4176,201.202066 L167.4176,217.43218 C167.0848,217.545136 166.7392,217.6 166.4,217.6 C165.7376,217.6 165.0816,217.393452 164.5312,216.993267 C163.696,216.386533 163.2,215.411888 163.2,214.372696 L163.2,178.023565 L157.008,178.023565 L157.008,171.568956 L163.2,171.568956 L163.2,87.6590406 L157.008,87.6590406 L157.008,81.204432 L163.2,81.204432 L163.2,41.6279973 C163.2,40.51135 163.7728,39.4753852 164.7104,38.8880158 C165.648,38.2974191 166.8192,38.2393276 167.8112,38.7331052 L215.8112,62.5570666 C216.9056,63.0992538 217.6,64.225583 217.6,65.4519587 L217.6,198.142581 Z M137.3888,108.18147 L131.4112,105.864265 L115.4112,147.819223 L121.3888,150.136428 L137.3888,108.18147 Z M159.0624,128.668398 C160.3136,127.406523 160.3136,125.363639 159.0624,124.10499 L146.2624,111.195772 L141.7376,115.759181 L152.2752,126.386694 L141.7376,137.014208 L146.2624,141.577616 L159.0624,128.668398 Z M109.7376,141.577616 L96.9376,128.668398 C95.6864,127.406523 95.6864,125.363639 96.9376,124.10499 L109.7376,111.195772 L114.2624,115.759181 L103.7248,126.386694 L114.2624,137.014208 L109.7376,141.577616 Z" fill="#FFFFFF"></path>
-    </g></svg></td><td class="nome">API Gateway</td><td>Rotas REST de encomendas, moradores, avisos e retirada</td><td class="qtd">7 rotas</td></tr>
+    </g></svg></td><td class="nome">API Gateway</td><td>Rotas REST de encomendas, moradores, avisos e retirada</td><td class="qtd"><span data-conta="7">7</span> rotas</td></tr>
             <tr><td><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
         <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-lambda-4-linearGradient-1">
             <stop stop-color="#C8511B" offset="0%"></stop>
@@ -425,7 +563,7 @@
     <g>
         <rect fill="url(#aws-lambda-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M89.6241126,211.2 L49.8903277,211.2 L93.8354832,119.3472 L113.74728,160.3392 L89.6241126,211.2 Z M96.7029357,110.5696 C96.1640858,109.4656 95.0414813,108.7648 93.8162384,108.7648 L93.8066163,108.7648 C92.5717514,108.768 91.4491466,109.4752 90.9199187,110.5856 L41.9134208,213.0208 C41.4387197,214.0128 41.5060758,215.1776 42.0962451,216.1088 C42.6799994,217.0368 43.7063805,217.6 44.8065331,217.6 L91.654423,217.6 C92.8957027,217.6 94.0215149,216.8864 94.5539501,215.7696 L120.203859,161.6896 C120.617619,160.8128 120.614412,159.7984 120.187822,158.928 L96.7029357,110.5696 Z M207.985117,211.2 L168.507928,211.2 L105.173789,78.624 C104.644561,77.5104 103.515541,76.8 102.277469,76.8 L76.447943,76.8 L76.4768099,44.8 L127.103066,44.8 L190.145328,177.3728 C190.674556,178.4864 191.803575,179.2 193.041647,179.2 L207.985117,179.2 L207.985117,211.2 Z M211.192558,172.8 L195.071958,172.8 L132.029696,40.2272 C131.500468,39.1136 130.371449,38.4 129.130169,38.4 L73.272576,38.4 C71.5052758,38.4 70.0683421,39.8304 70.0651344,41.5968 L70.0298528,79.9968 C70.0298528,80.848 70.3634266,81.6608 70.969633,82.2624 C71.5694246,82.864 72.3841146,83.2 73.2372941,83.2 L100.253573,83.2 L163.59092,215.776 C164.123355,216.8896 165.24596,217.6 166.484032,217.6 L211.192558,217.6 C212.966274,217.6 214.4,216.1664 214.4,214.4 L214.4,176 C214.4,174.2336 212.966274,172.8 211.192558,172.8 L211.192558,172.8 Z" fill="#FFFFFF"></path>
-    </g></svg></td><td class="nome">Lambda</td><td>Registrar, processar, consultar, cadastrar morador e entregar avisos</td><td class="qtd">5 funções</td></tr>
+    </g></svg></td><td class="nome">Lambda</td><td>Registrar, processar, consultar, cadastrar morador e entregar avisos</td><td class="qtd"><span data-conta="5">5</span> funções</td></tr>
             <tr><td><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
         <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-sqs-4-linearGradient-1">
             <stop stop-color="#B0084D" offset="0%"></stop>
@@ -435,7 +573,7 @@
     <g>
         <rect fill="url(#aws-sqs-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M91.8943891,139.800562 L101.500565,130.309843 C102.102552,129.714884 102.44197,128.906756 102.445217,128.063632 C102.448374,127.220508 102.112158,126.409199 101.513373,125.811058 L91.9071974,116.212164 L87.3666787,120.698223 L91.4877277,124.818398 L76.8287043,124.818398 L76.8287043,131.181602 L91.5389606,131.181602 L87.3794867,135.28905 L91.8943891,139.800562 Z M165.20872,140.090088 L178.016954,130.538918 C178.817468,129.937596 179.294575,128.995841 179.294575,127.996818 C179.294575,126.994614 178.817468,126.049678 178.013752,125.448355 L165.205518,115.909912 L161.363048,121.000476 L166.486341,124.818398 L153.678107,124.818398 L153.678107,131.181602 L166.483139,131.181602 L161.359846,134.999524 L165.20872,140.090088 Z M112.666142,128 C112.666142,134.754541 111.497391,141.124108 109.313587,146.666459 C115.074091,144.452064 121.571067,143.344867 128.06164,143.344867 C134.552212,143.344867 141.049189,144.452064 146.80649,146.666459 C144.625888,141.124108 143.457137,134.754541 143.457137,128 C143.457137,121.245459 144.625888,114.879073 146.80649,109.333541 C135.288685,113.759149 120.834594,113.759149 109.313587,109.333541 C111.497391,114.879073 112.666142,121.245459 112.666142,128 L112.666142,128 Z M96.9792582,158.883811 C96.3548566,158.263399 96.041055,157.448908 96.041055,156.634418 C96.041055,155.819928 96.3548566,155.005438 96.9792582,154.385026 C102.790994,148.610418 106.262026,138.74427 106.262026,128 C106.262026,117.25573 102.790994,107.389582 96.9792582,101.614974 C96.3548566,100.994562 96.041055,100.180072 96.041055,99.3655818 C96.041055,98.5510915 96.3548566,97.7366013 96.9792582,97.1161891 C98.231263,95.8721827 100.254964,95.8721827 101.506969,97.1161891 C113.914945,109.444897 142.208334,109.444897 154.61631,97.1161891 C155.868315,95.8721827 157.892016,95.8721827 159.144021,97.1161891 C159.768422,97.7366013 160.082224,98.5510915 160.082224,99.3655818 C160.082224,100.180072 159.768422,100.994562 159.144021,101.614974 C153.332285,107.389582 149.861254,117.25573 149.861254,128 C149.861254,138.74427 153.332285,148.610418 159.144021,154.385026 C159.768422,155.005438 160.082224,155.819928 160.082224,156.634418 C160.082224,157.448908 159.768422,158.263399 159.144021,158.883811 C158.51962,159.504223 157.699893,159.81602 156.880166,159.81602 C156.060439,159.81602 155.240712,159.504223 154.61631,158.883811 C142.208334,146.555103 113.914945,146.555103 101.506969,158.883811 C100.254964,160.127817 98.231263,160.127817 96.9792582,158.883811 L96.9792582,158.883811 Z M211.203088,128.015908 C211.203088,125.050655 210.04074,122.263572 207.930584,120.166896 C205.753184,118.000225 202.890544,116.921662 200.031106,116.921662 C197.171668,116.921662 194.309027,118.000225 192.131628,120.166896 C187.773626,124.493875 187.773626,131.53476 192.131628,135.86492 C196.486427,140.191899 203.56938,140.195081 207.930584,135.86492 C210.04074,133.768244 211.203088,130.981161 211.203088,128.015908 L211.203088,128.015908 Z M212.458295,140.363706 C209.032092,143.76802 204.5332,145.470177 200.031106,145.470177 C195.529012,145.470177 191.030119,143.76802 187.603917,140.363706 C180.74831,133.555077 180.74831,122.476739 187.603917,115.66811 C194.459524,108.853119 205.609092,108.859482 212.458295,115.66811 C219.313902,122.476739 219.313902,133.555077 212.458295,140.363706 L212.458295,140.363706 Z M67.1360733,128.089085 C67.1360733,125.123832 65.9737261,122.336748 63.8635693,120.240073 C61.7534128,118.143397 58.9484096,116.988475 55.9640912,116.988475 C52.9829747,116.988475 50.1779715,118.143397 48.0646131,120.240073 C45.9544563,122.336748 44.7953114,125.123832 44.7953114,128.089085 C44.7953114,131.051156 45.9544563,133.83824 48.0646131,135.938097 C52.288128,140.128267 59.6432563,140.128267 63.8635693,135.938097 C65.9737261,133.83824 67.1360733,131.051156 67.1360733,128.089085 L67.1360733,128.089085 Z M68.39128,140.436882 C64.9650774,143.841196 60.4661853,145.543354 55.9640912,145.543354 C51.465199,145.543354 46.9663069,143.841196 43.5369024,140.436882 C36.6876992,133.628254 36.6876992,122.549916 43.5369024,115.741287 C50.3925094,108.932659 61.5388749,108.932659 68.39128,115.741287 C75.2436851,122.549916 75.2436851,133.628254 68.39128,140.436882 L68.39128,140.436882 Z M175.666643,175.539498 C162.884026,188.243635 145.884297,195.236796 127.805475,195.236796 C109.720249,195.236796 92.7237222,188.243635 79.941105,175.539498 C71.1738688,166.831453 66.3483667,156.424433 63.8443571,149.23083 L57.7924666,151.311598 C60.5174182,159.138339 65.7848045,170.474387 75.4133942,180.038283 C89.4063898,193.945066 108.010349,201.6 127.805475,201.6 C147.597398,201.6 166.201358,193.945066 180.194354,180.038283 C188.279551,172.011101 194.718891,161.804522 198.334015,151.302053 L192.27572,149.240375 C188.971196,158.84245 183.073004,168.183634 175.666643,175.539498 L175.666643,175.539498 Z M63.8411549,106.772351 L57.7956688,104.68522 C61.6701594,93.6005187 67.9333856,83.3939395 75.4326067,75.945809 C89.4191981,62.051753 108.016754,54.4 127.805475,54.4 C147.594196,54.4 166.191752,62.051753 180.175141,75.945809 C188.068215,83.7884579 194.68687,94.2622918 198.327611,104.68522 L192.282124,106.772351 C188.942377,97.227545 182.880881,87.6318333 175.64743,80.4445942 C162.874419,67.7500022 145.881095,60.7632042 127.805475,60.7632042 C109.726653,60.7632042 92.7365306,67.7500022 79.9603174,80.4445942 C73.1335286,87.2309514 67.408248,96.58168 63.8411549,106.772351 L63.8411549,106.772351 Z" fill="#FFFFFF"></path>
-    </g></svg></td><td class="nome">SQS</td><td>Fila de encomendas, fila de erros (DLQ) e uma fila de avisos por morador</td><td class="qtd">2 + 1 por morador</td></tr>
+    </g></svg></td><td class="nome">SQS</td><td>Fila de encomendas, fila de erros (DLQ) e uma fila de avisos por morador</td><td class="qtd"><span data-conta="2">2</span> + 1 por morador</td></tr>
             <tr><td><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
         <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-sns-3-linearGradient-1">
             <stop stop-color="#B0084D" offset="0%"></stop>
@@ -445,7 +583,7 @@
     <g>
         <rect fill="url(#aws-sns-3-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M54.4,121.6 C57.9296,121.6 60.8,124.4704 60.8,128 C60.8,131.5296 57.9296,134.4 54.4,134.4 C50.8704,134.4 48,131.5296 48,128 C48,124.4704 50.8704,121.6 54.4,121.6 L54.4,121.6 Z M131.2,204.8 C93.8048,204.8 61.7248,177.4912 55.0208,140.736 C60.688,140.4608 65.3664,136.5088 66.7424,131.2 L86.4,131.2 L86.4,124.8 L66.7424,124.8 C65.3664,119.4944 60.6912,115.5424 55.024,115.264 C61.712,79.072 94.4352,51.2 131.2,51.2 C145.0016,51.2 159.4624,56.3904 174.1728,66.6272 L177.8272,61.3728 C162.0256,50.3776 146.336,44.8 131.2,44.8 C90.464,44.8 54.2368,76.368 48.2016,116.8672 C44.2848,119.0624 41.6,123.2 41.6,128 C41.6,132.8 44.2848,136.9376 48.2016,139.1296 C54.304,180.2912 89.7792,211.2 131.2,211.2 C148.5024,211.2 166.2144,205.3024 181.072,194.5952 L177.328,189.4048 C163.552,199.3344 147.1712,204.8 131.2,204.8 L131.2,204.8 Z M96.3232,116.6144 C102.256,118.064 109.68,118.4 115.2,118.4 C120.4544,118.4 127.4336,118.096 133.2128,116.8192 L118.736,145.7696 C118.5152,146.2112 118.4,146.704 118.4,147.2 L118.4,161.4496 C115.8368,163.0848 111.4656,165.7984 108.8,166.3552 L108.8,147.2 C108.8,146.7776 108.7168,146.3584 108.5536,145.968 L96.3232,116.6144 Z M115.2,105.6 C128.08,105.6 134.9568,107.5328 137.0912,108.8 C134.9568,110.0672 128.08,112 115.2,112 C102.32,112 95.4432,110.0672 93.3088,108.8 C95.4432,107.5328 102.32,105.6 115.2,105.6 L115.2,105.6 Z M105.6,172.8 L108.8,172.8 C108.9376,172.8 109.0752,172.7904 109.2096,172.7744 C113.1264,172.2656 118.1088,169.2384 122.4704,166.4416 L123.312,165.904 C124.2368,165.3152 124.8,164.2944 124.8,163.2 L124.8,147.9552 L142.5888,112.384 C143.4656,111.3632 144,110.1888 144,108.8 C144,100.448 125.9552,99.2 115.2,99.2 C104.4448,99.2 86.4,100.448 86.4,108.8 C86.4,109.9712 86.784,110.9888 87.424,111.8944 L102.4,147.84 L102.4,169.6 C102.4,171.3664 103.8304,172.8 105.6,172.8 L105.6,172.8 Z M198.4,169.6 C201.9296,169.6 204.8,172.4704 204.8,176 C204.8,179.5296 201.9296,182.4 198.4,182.4 C194.8704,182.4 192,179.5296 192,176 C192,172.4704 194.8704,169.6 198.4,169.6 L198.4,169.6 Z M198.4,73.6 C201.9296,73.6 204.8,76.4704 204.8,80 C204.8,83.5296 201.9296,86.4 198.4,86.4 C194.8704,86.4 192,83.5296 192,80 C192,76.4704 194.8704,73.6 198.4,73.6 L198.4,73.6 Z M204.8,121.6 C208.3296,121.6 211.2,124.4704 211.2,128 C211.2,131.5296 208.3296,134.4 204.8,134.4 C201.2704,134.4 198.4,131.5296 198.4,128 C198.4,124.4704 201.2704,121.6 204.8,121.6 L204.8,121.6 Z M172.8,131.2 L192.4576,131.2 C193.8848,136.704 198.8544,140.8 204.8,140.8 C211.8592,140.8 217.6,135.0592 217.6,128 C217.6,120.9408 211.8592,115.2 204.8,115.2 C198.8544,115.2 193.8848,119.296 192.4576,124.8 L172.8,124.8 L172.8,83.2 L186.0576,83.2 C187.4848,88.704 192.4544,92.8 198.4,92.8 C205.4592,92.8 211.2,87.0592 211.2,80 C211.2,72.9408 205.4592,67.2 198.4,67.2 C192.4544,67.2 187.4848,71.296 186.0576,76.8 L169.6,76.8 C167.8304,76.8 166.4,78.2336 166.4,80 L166.4,124.8 L144,124.8 L144,131.2 L166.4,131.2 L166.4,176 C166.4,177.7664 167.8304,179.2 169.6,179.2 L186.0576,179.2 C187.4848,184.704 192.4544,188.8 198.4,188.8 C205.4592,188.8 211.2,183.0592 211.2,176 C211.2,168.9408 205.4592,163.2 198.4,163.2 C192.4544,163.2 187.4848,167.296 186.0576,172.8 L172.8,172.8 L172.8,131.2 Z" fill="#FFFFFF"></path>
-    </g></svg></td><td class="nome">SNS</td><td>Publica o aviso; o filtro por bloco e apartamento decide quem recebe</td><td class="qtd">1 tópico</td></tr>
+    </g></svg></td><td class="nome">SNS</td><td>Publica o aviso; o filtro por bloco e apartamento decide quem recebe</td><td class="qtd"><span data-conta="1">1</span> tópico</td></tr>
             <tr><td><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
         <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-dynamodb-4-linearGradient-1">
             <stop stop-color="#2E27AD" offset="0%"></stop>
@@ -455,7 +593,7 @@
     <g>
         <rect fill="url(#aws-dynamodb-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M166.675048,175.520802 C155.993462,184.156908 133.583892,188.720937 112.14072,188.720937 C90.6943482,188.720937 68.2783776,184.153734 57.5999917,175.517628 L57.5999917,192.910448 L57.6031917,192.910448 C57.6031917,201.584641 79.9999917,211.252256 112.14072,211.252256 C144.255877,211.252256 166.639848,201.597336 166.675048,192.929491 L166.675048,175.520802 Z M166.678248,142.47127 L173.07824,142.436358 L173.07824,142.47127 C173.07824,146.337047 171.142242,149.94574 167.372647,153.24974 C171.942241,157.271037 173.07824,161.21616 173.07824,164.025037 C173.07824,164.04408 173.07504,164.059949 173.07504,164.078993 L173.07504,192.910448 L173.07824,192.910448 C173.07824,208.944851 141.679881,217.6 112.14072,217.6 C82.6719587,217.6 51.3599997,208.982937 51.2096,193.021533 C51.2096,193.005664 51.2,192.989795 51.2,192.973925 L51.2,164.015515 C51.2,164.009167 51.2064,163.999646 51.2064,163.990124 C51.216,161.181247 52.3551984,157.251993 56.9183923,153.240219 C52.3839984,149.234792 51.232,145.327756 51.2032,142.541096 L51.2064,142.541096 C51.2064,142.5284 51.2,142.518878 51.2,142.506183 L51.2,113.547773 C51.2,113.538251 51.2064,113.52873 51.2064,113.519208 C51.216,110.710331 52.3583984,106.781077 56.9215923,102.775651 C52.3839984,98.7670499 51.232,94.8568394 51.2032,92.0733533 L51.2064,92.0733533 C51.2064,92.0606579 51.2,92.0479622 51.2,92.0352669 L51.2,63.0800304 C51.2,63.0705088 51.2064,63.0609872 51.2064,63.0514656 C51.2608,47.0392803 82.6239587,38.4 112.14072,38.4 C128.815898,38.4 144.835077,41.0501834 156.089462,45.6713411 L153.641465,51.5366573 C143.135879,47.2233648 128.009499,44.7477443 112.14072,44.7477443 C79.9999622,44.7477443 57.6031917,54.4153594 57.6031917,63.0958998 C57.6031917,71.7732666 79.9999622,81.4408813 112.14072,81.4408813 C113.007919,81.4504029 113.855917,81.4408813 114.713516,81.4091427 L114.982316,87.7505392 C114.035117,87.7886259 113.087918,87.7886259 112.14072,87.7886259 C90.6943482,87.7886259 68.2783776,83.2214237 57.6,74.5853174 L57.6,91.9686154 L57.6031917,91.9686154 L57.6031917,92.0416147 C57.6351917,95.3710064 61.0495869,98.2782736 63.9103834,100.125467 C72.5183718,105.613092 87.9423517,109.361435 105.142329,110.139034 L104.851129,116.480431 C87.4271523,115.690137 72.1695725,112.075096 62.3487853,106.533515 C59.9295885,108.342622 57.6031917,110.789678 57.6031917,113.563642 C57.6031917,122.241009 79.9999622,131.908624 112.14072,131.908624 C115.292716,131.908624 118.422311,131.803886 121.446308,131.59441 L121.891107,137.926285 C118.723111,138.145283 115.439916,138.256368 112.14072,138.256368 C90.6943482,138.256368 68.2783776,133.689166 57.6,125.05306 L57.6,142.436358 L57.6031917,142.436358 C57.6351917,145.838749 61.0495869,148.742842 63.9103834,150.59321 C73.7535702,156.874303 92.2367459,160.784513 112.14072,160.784513 L113.548718,160.784513 L113.548718,167.132258 L112.14072,167.132258 C91.9199462,167.132258 73.5423706,163.377567 62.3039853,157.032996 C59.8975885,158.83893 57.6031917,161.27329 57.6031917,164.025037 C57.6031917,172.702404 79.9999622,182.373192 112.14072,182.373192 C144.255877,182.373192 166.639848,172.718273 166.675048,164.047254 L166.675048,164.015515 L166.675048,164.012341 C166.668648,161.254246 164.364651,158.819886 161.951854,157.013953 C160.390256,157.899463 158.716659,158.753235 156.812661,159.537181 L154.361464,153.671866 C156.684661,152.71653 158.700659,151.685021 160.355056,150.599557 C163.241452,148.717451 166.678248,145.775271 166.678248,142.47127 L166.678248,142.47127 Z M194.089412,96.0533891 L176.156636,96.0533891 C175.097437,96.0533891 174.102238,95.5328739 173.510239,94.663233 C172.91184,93.793592 172.79024,92.6859107 173.180639,91.7115318 L184.089425,64.4416218 L142.780705,64.4416218 L123.580705,102.528088 L144.003078,102.528088 C145.023876,102.528088 145.983875,103.013691 146.588675,103.829376 C147.187074,104.648235 147.363073,105.698787 147.052674,106.666818 L128.825498,163.485478 L194.089412,96.0533891 Z M203.910199,95.0790102 L123.913504,177.726643 C123.289505,178.367765 122.451106,178.701022 121.603107,178.701022 C121.039908,178.701022 120.473509,178.558198 119.967909,178.25668 C118.687911,177.501298 118.102312,175.974666 118.553511,174.565467 L139.628684,108.875833 L118.403112,108.875833 C117.292713,108.875833 116.265514,108.30771 115.679915,107.371417 C115.097516,106.435125 115.043116,105.26714 115.542315,104.28324 L137.942286,59.8490285 C138.483085,58.7730858 139.590284,58.0938771 140.803082,58.0938771 L188.803019,58.0938771 C189.862218,58.0938771 190.857416,58.6175661 191.449415,59.4840333 C192.047815,60.356848 192.169414,61.4613555 191.779015,62.4389082 L180.870229,89.7056445 L201.599802,89.7056445 C202.8798,89.7056445 204.041399,90.4673741 204.543798,91.635359 C205.046197,92.8065178 204.796598,94.1617613 203.910199,95.0790102 L203.910199,95.0790102 Z M62.2559856,194.15778 C66.7903795,196.712747 72.4991718,198.861458 79.2223632,200.537263 L80.783961,194.379951 C74.707169,192.866014 69.395176,190.87917 65.4175814,188.638416 L62.2559856,194.15778 Z M79.2223632,149.755307 L80.783961,143.601169 C74.707169,142.084058 69.395176,140.097214 65.4175814,137.85646 L62.2559856,143.375824 C66.7903795,145.930791 72.4959718,148.079503 79.2223632,149.755307 L79.2223632,149.755307 Z M62.2559856,92.5938685 L65.4175814,87.0745046 C69.388776,89.3152582 74.703969,91.2989283 80.783961,92.8192131 L79.2223632,98.9733514 C72.4895718,97.2943731 66.7839795,95.1456618 62.2559856,92.5938685 L62.2559856,92.5938685 Z" fill="#FFFFFF"></path>
-    </g></svg></td><td class="nome">DynamoDB</td><td>Encomendas com o status de cada uma; um morador por unidade</td><td class="qtd">2 tabelas</td></tr>
+    </g></svg></td><td class="nome">DynamoDB</td><td>Encomendas com o status de cada uma; um morador por unidade</td><td class="qtd"><span data-conta="2">2</span> tabelas</td></tr>
             <tr><td><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
         <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-s3-3-linearGradient-1">
             <stop stop-color="#1B660F" offset="0%"></stop>
@@ -465,7 +603,7 @@
     <g>
         <rect fill="url(#aws-s3-3-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M194.67488,137.25632 L195.90368,128.60352 C207.23488,135.39072 207.38208,138.19392 207.378964,138.27072 C207.35968,138.28672 205.42688,139.89952 194.67488,137.25632 L194.67488,137.25632 Z M188.45728,135.52832 C168.87328,129.60192 141.59968,117.08992 130.56288,111.87392 C130.56288,111.82912 130.57568,111.78752 130.57568,111.74272 C130.57568,107.50272 127.12608,104.05312 122.88288,104.05312 C118.64608,104.05312 115.19648,107.50272 115.19648,111.74272 C115.19648,115.98272 118.64608,119.43232 122.88288,119.43232 C124.74528,119.43232 126.43488,118.73792 127.76928,117.63392 C140.75488,123.78112 167.81728,136.11072 187.54528,141.93472 L179.74368,196.99392 C179.72128,197.14432 179.71168,197.29472 179.71168,197.44512 C179.71168,202.29312 158.24928,211.19872 123.18048,211.19872 C87.74048,211.19872 66.05088,202.29312 66.05088,197.44512 C66.05088,197.29792 66.04128,197.15392 66.02208,197.00992 L49.72128,77.94752 C63.83008,87.65952 94.17568,92.79872 123.19968,92.79872 C152.17888,92.79872 182.47328,87.67872 196.61088,77.99552 L188.45728,135.52832 Z M47.99968,65.52832 C48.23008,61.31712 72.42848,44.79872 123.19968,44.79872 C173.96448,44.79872 198.16608,61.31392 198.39968,65.52832 L198.39968,66.96512 C195.61568,76.40832 164.25568,86.39872 123.19968,86.39872 C82.07328,86.39872 50.69728,76.37632 47.99968,66.92032 L47.99968,65.52832 Z M204.79968,65.59872 C204.79968,54.51072 173.01088,38.39872 123.19968,38.39872 C73.38848,38.39872 41.59968,54.51072 41.59968,65.59872 L41.90048,68.01152 L59.65408,197.68832 C60.07968,212.19072 98.75488,217.59872 123.18048,217.59872 C153.49088,217.59872 185.69248,210.62912 186.10848,197.69792 L193.77568,143.62752 C198.04128,144.64832 201.55168,145.16992 204.37088,145.16992 C208.15648,145.16992 210.71648,144.24512 212.26848,142.39552 C213.54208,140.87872 214.02848,139.04192 213.66368,137.08672 C212.83488,132.65792 207.57728,127.88352 196.87008,121.77472 L204.47328,68.13632 L204.79968,65.59872 Z" fill="#FFFFFF"></path>
-    </g></svg></td><td class="nome">S3</td><td>Protocolos em JSON e o próprio site que vocês vão abrir</td><td class="qtd">2 buckets</td></tr>
+    </g></svg></td><td class="nome">S3</td><td>Protocolos em JSON e o próprio site que vocês vão abrir</td><td class="qtd"><span data-conta="2">2</span> buckets</td></tr>
           </tbody>
         </table>
         <p class="ambiente entra d2"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 185"><g>
@@ -487,13 +625,85 @@
       </div></div>
     </section>
 
-    <!-- 5. Comunicação -->
-    <section class="slide comunicacao" data-titulo="Como as partes se comunicam">
-      <div class="palco"><div class="quadro">
-        <h2 class="entra">O que cada parte entrega para a próxima</h2>
-        <div class="artefatos entra d1">
-          <article class="artefato">
-            <header><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+    <!-- Fluxo: Como as partes se comunicam (diagrama do documento de definição) -->
+    <section class="slide fluxo-slide" data-titulo="Como as partes se comunicam">
+      <div class="palco"><div class="quadro fluxo-quadro">
+        <div class="fluxo-texto">
+          <h2 class="entra">Como as partes se comunicam</h2>
+          <ol class="fases entra d1">
+            <li data-fase="1"><span class="n">1</span><p><strong>Registro</strong>O porteiro envia o POST. A Lambda RegistrarPacote grava no DynamoDB e coloca só o ID na fila.</p></li>
+            <li data-fase="2"><span class="n">2</span><p><strong>Gatilho</strong>A mensagem na fila aciona a Lambda ProcessarProtocolo.</p></li>
+            <li data-fase="3"><span class="n">3</span><p><strong>Protocolo</strong>Ela lê a encomenda, salva o comprovante no S3 e atualiza o status.</p></li>
+            <li data-fase="4"><span class="n">4</span><p><strong>Aviso</strong>Publica no SNS, que avisa o morador.</p></li>
+          </ol>
+          <button class="repetir entra d2" type="button" id="repetir-fluxo">Repetir animação</button>
+        </div>
+        <div class="fluxo-mapa entra d1" id="fluxo-mapa" role="img" aria-label="Diagrama do fluxo: o terminal da portaria chama o API Gateway, que aciona a Lambda RegistrarPacote; ela grava no DynamoDB e envia o ID para o SQS; o SQS aciona a Lambda ProcessarProtocolo, que lê o DynamoDB, grava o protocolo no S3, atualiza o status e publica no SNS; o SNS notifica o morador.">
+          <svg class="fluxo-svg" viewBox="0 0 1000 700" aria-hidden="true">
+            <defs><marker id="fluxo-seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f6b3a"/></marker></defs>
+            <path class="fundo-aresta" d="M133 60 H287"/>
+            <path class="fundo-aresta" d="M373 60 H527"/>
+            <path class="fundo-aresta" d="M613 60 H767"/>
+            <path class="fundo-aresta" d="M570 165 V293"/>
+            <path class="fundo-aresta" d="M810 165 V293"/>
+            <path class="fundo-aresta" d="M613 304 H767"/>
+            <path class="fundo-aresta" d="M767 356 H613"/>
+            <path class="fundo-aresta" d="M810 435 V563"/>
+            <path class="fundo-aresta" d="M770 437 L614 566"/>
+            <path class="fundo-aresta" d="M527 600 H373"/>
+            <path class="aresta" data-aresta="e1" pathLength="1" d="M133 60 H287"/>
+            <path class="aresta" data-aresta="e2" pathLength="1" d="M373 60 H527"/>
+            <path class="aresta" data-aresta="e3" pathLength="1" d="M613 60 H767"/>
+            <path class="aresta" data-aresta="e4" pathLength="1" d="M570 165 V293"/>
+            <path class="aresta" data-aresta="e5" pathLength="1" d="M810 165 V293"/>
+            <path class="aresta" data-aresta="e6a" pathLength="1" d="M613 304 H767"/>
+            <path class="aresta" data-aresta="e6b" pathLength="1" d="M767 356 H613"/>
+            <path class="aresta" data-aresta="e7" pathLength="1" d="M810 435 V563"/>
+            <path class="aresta" data-aresta="e8" pathLength="1" d="M770 437 L614 566"/>
+            <path class="aresta" data-aresta="e9" pathLength="1" d="M527 600 H373"/>
+            <text class="elab" data-rotulo="e1" x="210" y="46" text-anchor="middle"><tspan x="210" dy="0">POST /encomendas</tspan></text>
+            <text class="elab" data-rotulo="e2" x="450" y="46" text-anchor="middle"><tspan x="450" dy="0">Aciona</tspan></text>
+            <text class="elab" data-rotulo="e3" x="690" y="26" text-anchor="middle"><tspan x="690" dy="0">Enfileira</tspan><tspan x="690" dy="16">encomenda_id</tspan></text>
+            <text class="elab" data-rotulo="e4" x="555" y="233" text-anchor="end"><tspan x="555" dy="0">Salva RECEBIDO_PORTARIA</tspan></text>
+            <text class="elab" data-rotulo="e5" x="795" y="233" text-anchor="end"><tspan x="795" dy="0">Dispara gatilho</tspan></text>
+            <text class="elab" data-rotulo="e6a" x="690" y="290" text-anchor="middle"><tspan x="690" dy="0">Lê detalhes</tspan></text>
+            <text class="elab" data-rotulo="e6b" x="690" y="335" text-anchor="middle"><tspan x="690" dy="0">Atualiza status</tspan></text>
+            <text class="elab" data-rotulo="e7" x="825" y="505" text-anchor="start"><tspan x="825" dy="0">Grava protocolo</tspan></text>
+            <text class="elab" data-rotulo="e8" x="652" y="515" text-anchor="end"><tspan x="652" dy="0">Publica aviso</tspan></text>
+            <text class="elab" data-rotulo="e9" x="450" y="586" text-anchor="middle"><tspan x="450" dy="0">Notifica</tspan></text>
+            <circle class="pacote" data-pacote="e1" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M133 60 H287"/></circle>
+            <circle class="pacote" data-pacote="e2" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M373 60 H527"/></circle>
+            <circle class="pacote" data-pacote="e3" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M613 60 H767"/></circle>
+            <circle class="pacote" data-pacote="e4" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M570 165 V293"/></circle>
+            <circle class="pacote" data-pacote="e5" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M810 165 V293"/></circle>
+            <circle class="pacote" data-pacote="e6a" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M613 304 H767"/></circle>
+            <circle class="pacote" data-pacote="e6b" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M767 356 H613"/></circle>
+            <circle class="pacote" data-pacote="e7" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M810 435 V563"/></circle>
+            <circle class="pacote" data-pacote="e8" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M770 437 L614 566"/></circle>
+            <circle class="pacote" data-pacote="e9" r="7"><animateMotion dur="0.7s" begin="indefinite" fill="freeze" path="M527 600 H373"/></circle>
+          </svg>
+            <div class="fno" data-no="term" style="left:9%;top:8.571%"><span class="ficon glifo"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/></g></svg></span><div class="fnome">Terminal da Portaria</div></div>
+            <div class="fno" data-no="apigw" style="left:33%;top:8.571%"><span class="ficon"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-api-gateway-4-linearGradient-1">
+            <stop stop-color="#B0084D" offset="0%"></stop>
+            <stop stop-color="#FF4F8B" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <rect fill="url(#aws-api-gateway-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <path d="M109.008,178.023565 L118.4,178.023565 L118.4,171.568956 L109.008,171.568956 L109.008,178.023565 Z M124.8,178.023565 L134.4,178.023565 L134.4,171.568956 L124.8,171.568956 L124.8,178.023565 Z M86.4,46.8142756 L44.8,67.4625696 L44.8,195.818922 L86.4,209.886742 L86.4,46.8142756 Z M92.8,87.6590406 L92.8,171.568956 L102.4,171.568956 L102.4,178.023565 L92.8,178.023565 L92.8,214.372696 C92.8,215.411888 92.304,216.386533 91.4688,216.993267 C90.9184,217.393452 90.2624,217.6 89.6,217.6 C89.2608,217.6 88.9152,217.545136 88.5824,217.43218 L40.5824,201.202066 C39.2768,200.759925 38.4,199.527095 38.4,198.142581 L38.4,65.4519587 C38.4,64.225583 39.0944,63.0992538 40.1888,62.5570666 L88.1888,38.7331052 C89.1776,38.2393276 90.352,38.2974191 91.2896,38.8880158 C92.2272,39.4753852 92.8,40.51135 92.8,41.6279973 L92.8,81.204432 L102.4,81.204432 L102.4,87.6590406 L92.8,87.6590406 Z M140.8,178.023565 L150.4,178.023565 L150.4,171.568956 L140.8,171.568956 L140.8,178.023565 Z M141.008,87.6590406 L150.4,87.6590406 L150.4,81.204432 L141.008,81.204432 L141.008,87.6590406 Z M125.008,87.6590406 L134.4,87.6590406 L134.4,81.204432 L125.008,81.204432 L125.008,87.6590406 Z M109.008,87.6590406 L118.4,87.6590406 L118.4,81.204432 L109.008,81.204432 L109.008,87.6590406 Z M211.2,67.4625696 L169.6,46.8142756 L169.6,209.886742 L211.2,195.818922 L211.2,67.4625696 Z M217.6,198.142581 C217.6,199.527095 216.7232,200.759925 215.4176,201.202066 L167.4176,217.43218 C167.0848,217.545136 166.7392,217.6 166.4,217.6 C165.7376,217.6 165.0816,217.393452 164.5312,216.993267 C163.696,216.386533 163.2,215.411888 163.2,214.372696 L163.2,178.023565 L157.008,178.023565 L157.008,171.568956 L163.2,171.568956 L163.2,87.6590406 L157.008,87.6590406 L157.008,81.204432 L163.2,81.204432 L163.2,41.6279973 C163.2,40.51135 163.7728,39.4753852 164.7104,38.8880158 C165.648,38.2974191 166.8192,38.2393276 167.8112,38.7331052 L215.8112,62.5570666 C216.9056,63.0992538 217.6,64.225583 217.6,65.4519587 L217.6,198.142581 Z M137.3888,108.18147 L131.4112,105.864265 L115.4112,147.819223 L121.3888,150.136428 L137.3888,108.18147 Z M159.0624,128.668398 C160.3136,127.406523 160.3136,125.363639 159.0624,124.10499 L146.2624,111.195772 L141.7376,115.759181 L152.2752,126.386694 L141.7376,137.014208 L146.2624,141.577616 L159.0624,128.668398 Z M109.7376,141.577616 L96.9376,128.668398 C95.6864,127.406523 95.6864,125.363639 96.9376,124.10499 L109.7376,111.195772 L114.2624,115.759181 L103.7248,126.386694 L114.2624,137.014208 L109.7376,141.577616 Z" fill="#FFFFFF"></path>
+    </g></svg></span><div class="fnome">API Gateway</div></div>
+            <div class="fno" data-no="l1" style="left:57%;top:8.571%"><span class="ficon"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-lambda-5-linearGradient-1">
+            <stop stop-color="#C8511B" offset="0%"></stop>
+            <stop stop-color="#FF9900" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <rect fill="url(#aws-lambda-5-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <path d="M89.6241126,211.2 L49.8903277,211.2 L93.8354832,119.3472 L113.74728,160.3392 L89.6241126,211.2 Z M96.7029357,110.5696 C96.1640858,109.4656 95.0414813,108.7648 93.8162384,108.7648 L93.8066163,108.7648 C92.5717514,108.768 91.4491466,109.4752 90.9199187,110.5856 L41.9134208,213.0208 C41.4387197,214.0128 41.5060758,215.1776 42.0962451,216.1088 C42.6799994,217.0368 43.7063805,217.6 44.8065331,217.6 L91.654423,217.6 C92.8957027,217.6 94.0215149,216.8864 94.5539501,215.7696 L120.203859,161.6896 C120.617619,160.8128 120.614412,159.7984 120.187822,158.928 L96.7029357,110.5696 Z M207.985117,211.2 L168.507928,211.2 L105.173789,78.624 C104.644561,77.5104 103.515541,76.8 102.277469,76.8 L76.447943,76.8 L76.4768099,44.8 L127.103066,44.8 L190.145328,177.3728 C190.674556,178.4864 191.803575,179.2 193.041647,179.2 L207.985117,179.2 L207.985117,211.2 Z M211.192558,172.8 L195.071958,172.8 L132.029696,40.2272 C131.500468,39.1136 130.371449,38.4 129.130169,38.4 L73.272576,38.4 C71.5052758,38.4 70.0683421,39.8304 70.0651344,41.5968 L70.0298528,79.9968 C70.0298528,80.848 70.3634266,81.6608 70.969633,82.2624 C71.5694246,82.864 72.3841146,83.2 73.2372941,83.2 L100.253573,83.2 L163.59092,215.776 C164.123355,216.8896 165.24596,217.6 166.484032,217.6 L211.192558,217.6 C212.966274,217.6 214.4,216.1664 214.4,214.4 L214.4,176 C214.4,174.2336 212.966274,172.8 211.192558,172.8 L211.192558,172.8 Z" fill="#FFFFFF"></path>
+    </g></svg></span><div class="fnome">Lambda<span>RegistrarPacote</span></div></div>
+            <div class="fno" data-no="sqs" style="left:81%;top:8.571%"><span class="ficon"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
         <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-sqs-5-linearGradient-1">
             <stop stop-color="#B0084D" offset="0%"></stop>
             <stop stop-color="#FF4F8B" offset="100%"></stop>
@@ -501,6 +711,67 @@
     </defs>
     <g>
         <rect fill="url(#aws-sqs-5-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <path d="M91.8943891,139.800562 L101.500565,130.309843 C102.102552,129.714884 102.44197,128.906756 102.445217,128.063632 C102.448374,127.220508 102.112158,126.409199 101.513373,125.811058 L91.9071974,116.212164 L87.3666787,120.698223 L91.4877277,124.818398 L76.8287043,124.818398 L76.8287043,131.181602 L91.5389606,131.181602 L87.3794867,135.28905 L91.8943891,139.800562 Z M165.20872,140.090088 L178.016954,130.538918 C178.817468,129.937596 179.294575,128.995841 179.294575,127.996818 C179.294575,126.994614 178.817468,126.049678 178.013752,125.448355 L165.205518,115.909912 L161.363048,121.000476 L166.486341,124.818398 L153.678107,124.818398 L153.678107,131.181602 L166.483139,131.181602 L161.359846,134.999524 L165.20872,140.090088 Z M112.666142,128 C112.666142,134.754541 111.497391,141.124108 109.313587,146.666459 C115.074091,144.452064 121.571067,143.344867 128.06164,143.344867 C134.552212,143.344867 141.049189,144.452064 146.80649,146.666459 C144.625888,141.124108 143.457137,134.754541 143.457137,128 C143.457137,121.245459 144.625888,114.879073 146.80649,109.333541 C135.288685,113.759149 120.834594,113.759149 109.313587,109.333541 C111.497391,114.879073 112.666142,121.245459 112.666142,128 L112.666142,128 Z M96.9792582,158.883811 C96.3548566,158.263399 96.041055,157.448908 96.041055,156.634418 C96.041055,155.819928 96.3548566,155.005438 96.9792582,154.385026 C102.790994,148.610418 106.262026,138.74427 106.262026,128 C106.262026,117.25573 102.790994,107.389582 96.9792582,101.614974 C96.3548566,100.994562 96.041055,100.180072 96.041055,99.3655818 C96.041055,98.5510915 96.3548566,97.7366013 96.9792582,97.1161891 C98.231263,95.8721827 100.254964,95.8721827 101.506969,97.1161891 C113.914945,109.444897 142.208334,109.444897 154.61631,97.1161891 C155.868315,95.8721827 157.892016,95.8721827 159.144021,97.1161891 C159.768422,97.7366013 160.082224,98.5510915 160.082224,99.3655818 C160.082224,100.180072 159.768422,100.994562 159.144021,101.614974 C153.332285,107.389582 149.861254,117.25573 149.861254,128 C149.861254,138.74427 153.332285,148.610418 159.144021,154.385026 C159.768422,155.005438 160.082224,155.819928 160.082224,156.634418 C160.082224,157.448908 159.768422,158.263399 159.144021,158.883811 C158.51962,159.504223 157.699893,159.81602 156.880166,159.81602 C156.060439,159.81602 155.240712,159.504223 154.61631,158.883811 C142.208334,146.555103 113.914945,146.555103 101.506969,158.883811 C100.254964,160.127817 98.231263,160.127817 96.9792582,158.883811 L96.9792582,158.883811 Z M211.203088,128.015908 C211.203088,125.050655 210.04074,122.263572 207.930584,120.166896 C205.753184,118.000225 202.890544,116.921662 200.031106,116.921662 C197.171668,116.921662 194.309027,118.000225 192.131628,120.166896 C187.773626,124.493875 187.773626,131.53476 192.131628,135.86492 C196.486427,140.191899 203.56938,140.195081 207.930584,135.86492 C210.04074,133.768244 211.203088,130.981161 211.203088,128.015908 L211.203088,128.015908 Z M212.458295,140.363706 C209.032092,143.76802 204.5332,145.470177 200.031106,145.470177 C195.529012,145.470177 191.030119,143.76802 187.603917,140.363706 C180.74831,133.555077 180.74831,122.476739 187.603917,115.66811 C194.459524,108.853119 205.609092,108.859482 212.458295,115.66811 C219.313902,122.476739 219.313902,133.555077 212.458295,140.363706 L212.458295,140.363706 Z M67.1360733,128.089085 C67.1360733,125.123832 65.9737261,122.336748 63.8635693,120.240073 C61.7534128,118.143397 58.9484096,116.988475 55.9640912,116.988475 C52.9829747,116.988475 50.1779715,118.143397 48.0646131,120.240073 C45.9544563,122.336748 44.7953114,125.123832 44.7953114,128.089085 C44.7953114,131.051156 45.9544563,133.83824 48.0646131,135.938097 C52.288128,140.128267 59.6432563,140.128267 63.8635693,135.938097 C65.9737261,133.83824 67.1360733,131.051156 67.1360733,128.089085 L67.1360733,128.089085 Z M68.39128,140.436882 C64.9650774,143.841196 60.4661853,145.543354 55.9640912,145.543354 C51.465199,145.543354 46.9663069,143.841196 43.5369024,140.436882 C36.6876992,133.628254 36.6876992,122.549916 43.5369024,115.741287 C50.3925094,108.932659 61.5388749,108.932659 68.39128,115.741287 C75.2436851,122.549916 75.2436851,133.628254 68.39128,140.436882 L68.39128,140.436882 Z M175.666643,175.539498 C162.884026,188.243635 145.884297,195.236796 127.805475,195.236796 C109.720249,195.236796 92.7237222,188.243635 79.941105,175.539498 C71.1738688,166.831453 66.3483667,156.424433 63.8443571,149.23083 L57.7924666,151.311598 C60.5174182,159.138339 65.7848045,170.474387 75.4133942,180.038283 C89.4063898,193.945066 108.010349,201.6 127.805475,201.6 C147.597398,201.6 166.201358,193.945066 180.194354,180.038283 C188.279551,172.011101 194.718891,161.804522 198.334015,151.302053 L192.27572,149.240375 C188.971196,158.84245 183.073004,168.183634 175.666643,175.539498 L175.666643,175.539498 Z M63.8411549,106.772351 L57.7956688,104.68522 C61.6701594,93.6005187 67.9333856,83.3939395 75.4326067,75.945809 C89.4191981,62.051753 108.016754,54.4 127.805475,54.4 C147.594196,54.4 166.191752,62.051753 180.175141,75.945809 C188.068215,83.7884579 194.68687,94.2622918 198.327611,104.68522 L192.282124,106.772351 C188.942377,97.227545 182.880881,87.6318333 175.64743,80.4445942 C162.874419,67.7500022 145.881095,60.7632042 127.805475,60.7632042 C109.726653,60.7632042 92.7365306,67.7500022 79.9603174,80.4445942 C73.1335286,87.2309514 67.408248,96.58168 63.8411549,106.772351 L63.8411549,106.772351 Z" fill="#FFFFFF"></path>
+    </g></svg></span><div class="fnome">SQS<span>fila-encomendas</span></div></div>
+            <div class="fno" data-no="db" style="left:57%;top:47.143%"><span class="ficon"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-dynamodb-5-linearGradient-1">
+            <stop stop-color="#2E27AD" offset="0%"></stop>
+            <stop stop-color="#527FFF" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <rect fill="url(#aws-dynamodb-5-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <path d="M166.675048,175.520802 C155.993462,184.156908 133.583892,188.720937 112.14072,188.720937 C90.6943482,188.720937 68.2783776,184.153734 57.5999917,175.517628 L57.5999917,192.910448 L57.6031917,192.910448 C57.6031917,201.584641 79.9999917,211.252256 112.14072,211.252256 C144.255877,211.252256 166.639848,201.597336 166.675048,192.929491 L166.675048,175.520802 Z M166.678248,142.47127 L173.07824,142.436358 L173.07824,142.47127 C173.07824,146.337047 171.142242,149.94574 167.372647,153.24974 C171.942241,157.271037 173.07824,161.21616 173.07824,164.025037 C173.07824,164.04408 173.07504,164.059949 173.07504,164.078993 L173.07504,192.910448 L173.07824,192.910448 C173.07824,208.944851 141.679881,217.6 112.14072,217.6 C82.6719587,217.6 51.3599997,208.982937 51.2096,193.021533 C51.2096,193.005664 51.2,192.989795 51.2,192.973925 L51.2,164.015515 C51.2,164.009167 51.2064,163.999646 51.2064,163.990124 C51.216,161.181247 52.3551984,157.251993 56.9183923,153.240219 C52.3839984,149.234792 51.232,145.327756 51.2032,142.541096 L51.2064,142.541096 C51.2064,142.5284 51.2,142.518878 51.2,142.506183 L51.2,113.547773 C51.2,113.538251 51.2064,113.52873 51.2064,113.519208 C51.216,110.710331 52.3583984,106.781077 56.9215923,102.775651 C52.3839984,98.7670499 51.232,94.8568394 51.2032,92.0733533 L51.2064,92.0733533 C51.2064,92.0606579 51.2,92.0479622 51.2,92.0352669 L51.2,63.0800304 C51.2,63.0705088 51.2064,63.0609872 51.2064,63.0514656 C51.2608,47.0392803 82.6239587,38.4 112.14072,38.4 C128.815898,38.4 144.835077,41.0501834 156.089462,45.6713411 L153.641465,51.5366573 C143.135879,47.2233648 128.009499,44.7477443 112.14072,44.7477443 C79.9999622,44.7477443 57.6031917,54.4153594 57.6031917,63.0958998 C57.6031917,71.7732666 79.9999622,81.4408813 112.14072,81.4408813 C113.007919,81.4504029 113.855917,81.4408813 114.713516,81.4091427 L114.982316,87.7505392 C114.035117,87.7886259 113.087918,87.7886259 112.14072,87.7886259 C90.6943482,87.7886259 68.2783776,83.2214237 57.6,74.5853174 L57.6,91.9686154 L57.6031917,91.9686154 L57.6031917,92.0416147 C57.6351917,95.3710064 61.0495869,98.2782736 63.9103834,100.125467 C72.5183718,105.613092 87.9423517,109.361435 105.142329,110.139034 L104.851129,116.480431 C87.4271523,115.690137 72.1695725,112.075096 62.3487853,106.533515 C59.9295885,108.342622 57.6031917,110.789678 57.6031917,113.563642 C57.6031917,122.241009 79.9999622,131.908624 112.14072,131.908624 C115.292716,131.908624 118.422311,131.803886 121.446308,131.59441 L121.891107,137.926285 C118.723111,138.145283 115.439916,138.256368 112.14072,138.256368 C90.6943482,138.256368 68.2783776,133.689166 57.6,125.05306 L57.6,142.436358 L57.6031917,142.436358 C57.6351917,145.838749 61.0495869,148.742842 63.9103834,150.59321 C73.7535702,156.874303 92.2367459,160.784513 112.14072,160.784513 L113.548718,160.784513 L113.548718,167.132258 L112.14072,167.132258 C91.9199462,167.132258 73.5423706,163.377567 62.3039853,157.032996 C59.8975885,158.83893 57.6031917,161.27329 57.6031917,164.025037 C57.6031917,172.702404 79.9999622,182.373192 112.14072,182.373192 C144.255877,182.373192 166.639848,172.718273 166.675048,164.047254 L166.675048,164.015515 L166.675048,164.012341 C166.668648,161.254246 164.364651,158.819886 161.951854,157.013953 C160.390256,157.899463 158.716659,158.753235 156.812661,159.537181 L154.361464,153.671866 C156.684661,152.71653 158.700659,151.685021 160.355056,150.599557 C163.241452,148.717451 166.678248,145.775271 166.678248,142.47127 L166.678248,142.47127 Z M194.089412,96.0533891 L176.156636,96.0533891 C175.097437,96.0533891 174.102238,95.5328739 173.510239,94.663233 C172.91184,93.793592 172.79024,92.6859107 173.180639,91.7115318 L184.089425,64.4416218 L142.780705,64.4416218 L123.580705,102.528088 L144.003078,102.528088 C145.023876,102.528088 145.983875,103.013691 146.588675,103.829376 C147.187074,104.648235 147.363073,105.698787 147.052674,106.666818 L128.825498,163.485478 L194.089412,96.0533891 Z M203.910199,95.0790102 L123.913504,177.726643 C123.289505,178.367765 122.451106,178.701022 121.603107,178.701022 C121.039908,178.701022 120.473509,178.558198 119.967909,178.25668 C118.687911,177.501298 118.102312,175.974666 118.553511,174.565467 L139.628684,108.875833 L118.403112,108.875833 C117.292713,108.875833 116.265514,108.30771 115.679915,107.371417 C115.097516,106.435125 115.043116,105.26714 115.542315,104.28324 L137.942286,59.8490285 C138.483085,58.7730858 139.590284,58.0938771 140.803082,58.0938771 L188.803019,58.0938771 C189.862218,58.0938771 190.857416,58.6175661 191.449415,59.4840333 C192.047815,60.356848 192.169414,61.4613555 191.779015,62.4389082 L180.870229,89.7056445 L201.599802,89.7056445 C202.8798,89.7056445 204.041399,90.4673741 204.543798,91.635359 C205.046197,92.8065178 204.796598,94.1617613 203.910199,95.0790102 L203.910199,95.0790102 Z M62.2559856,194.15778 C66.7903795,196.712747 72.4991718,198.861458 79.2223632,200.537263 L80.783961,194.379951 C74.707169,192.866014 69.395176,190.87917 65.4175814,188.638416 L62.2559856,194.15778 Z M79.2223632,149.755307 L80.783961,143.601169 C74.707169,142.084058 69.395176,140.097214 65.4175814,137.85646 L62.2559856,143.375824 C66.7903795,145.930791 72.4959718,148.079503 79.2223632,149.755307 L79.2223632,149.755307 Z M62.2559856,92.5938685 L65.4175814,87.0745046 C69.388776,89.3152582 74.703969,91.2989283 80.783961,92.8192131 L79.2223632,98.9733514 C72.4895718,97.2943731 66.7839795,95.1456618 62.2559856,92.5938685 L62.2559856,92.5938685 Z" fill="#FFFFFF"></path>
+    </g></svg></span><div class="fnome">DynamoDB<span>Encomendas</span></div></div>
+            <div class="fno" data-no="l2" style="left:81%;top:47.143%"><span class="ficon"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-lambda-6-linearGradient-1">
+            <stop stop-color="#C8511B" offset="0%"></stop>
+            <stop stop-color="#FF9900" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <rect fill="url(#aws-lambda-6-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <path d="M89.6241126,211.2 L49.8903277,211.2 L93.8354832,119.3472 L113.74728,160.3392 L89.6241126,211.2 Z M96.7029357,110.5696 C96.1640858,109.4656 95.0414813,108.7648 93.8162384,108.7648 L93.8066163,108.7648 C92.5717514,108.768 91.4491466,109.4752 90.9199187,110.5856 L41.9134208,213.0208 C41.4387197,214.0128 41.5060758,215.1776 42.0962451,216.1088 C42.6799994,217.0368 43.7063805,217.6 44.8065331,217.6 L91.654423,217.6 C92.8957027,217.6 94.0215149,216.8864 94.5539501,215.7696 L120.203859,161.6896 C120.617619,160.8128 120.614412,159.7984 120.187822,158.928 L96.7029357,110.5696 Z M207.985117,211.2 L168.507928,211.2 L105.173789,78.624 C104.644561,77.5104 103.515541,76.8 102.277469,76.8 L76.447943,76.8 L76.4768099,44.8 L127.103066,44.8 L190.145328,177.3728 C190.674556,178.4864 191.803575,179.2 193.041647,179.2 L207.985117,179.2 L207.985117,211.2 Z M211.192558,172.8 L195.071958,172.8 L132.029696,40.2272 C131.500468,39.1136 130.371449,38.4 129.130169,38.4 L73.272576,38.4 C71.5052758,38.4 70.0683421,39.8304 70.0651344,41.5968 L70.0298528,79.9968 C70.0298528,80.848 70.3634266,81.6608 70.969633,82.2624 C71.5694246,82.864 72.3841146,83.2 73.2372941,83.2 L100.253573,83.2 L163.59092,215.776 C164.123355,216.8896 165.24596,217.6 166.484032,217.6 L211.192558,217.6 C212.966274,217.6 214.4,216.1664 214.4,214.4 L214.4,176 C214.4,174.2336 212.966274,172.8 211.192558,172.8 L211.192558,172.8 Z" fill="#FFFFFF"></path>
+    </g></svg></span><div class="fnome">Lambda<span>ProcessarProtocolo</span></div></div>
+            <div class="fno" data-no="sns" style="left:57%;top:85.714%"><span class="ficon"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-sns-4-linearGradient-1">
+            <stop stop-color="#B0084D" offset="0%"></stop>
+            <stop stop-color="#FF4F8B" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <rect fill="url(#aws-sns-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <path d="M54.4,121.6 C57.9296,121.6 60.8,124.4704 60.8,128 C60.8,131.5296 57.9296,134.4 54.4,134.4 C50.8704,134.4 48,131.5296 48,128 C48,124.4704 50.8704,121.6 54.4,121.6 L54.4,121.6 Z M131.2,204.8 C93.8048,204.8 61.7248,177.4912 55.0208,140.736 C60.688,140.4608 65.3664,136.5088 66.7424,131.2 L86.4,131.2 L86.4,124.8 L66.7424,124.8 C65.3664,119.4944 60.6912,115.5424 55.024,115.264 C61.712,79.072 94.4352,51.2 131.2,51.2 C145.0016,51.2 159.4624,56.3904 174.1728,66.6272 L177.8272,61.3728 C162.0256,50.3776 146.336,44.8 131.2,44.8 C90.464,44.8 54.2368,76.368 48.2016,116.8672 C44.2848,119.0624 41.6,123.2 41.6,128 C41.6,132.8 44.2848,136.9376 48.2016,139.1296 C54.304,180.2912 89.7792,211.2 131.2,211.2 C148.5024,211.2 166.2144,205.3024 181.072,194.5952 L177.328,189.4048 C163.552,199.3344 147.1712,204.8 131.2,204.8 L131.2,204.8 Z M96.3232,116.6144 C102.256,118.064 109.68,118.4 115.2,118.4 C120.4544,118.4 127.4336,118.096 133.2128,116.8192 L118.736,145.7696 C118.5152,146.2112 118.4,146.704 118.4,147.2 L118.4,161.4496 C115.8368,163.0848 111.4656,165.7984 108.8,166.3552 L108.8,147.2 C108.8,146.7776 108.7168,146.3584 108.5536,145.968 L96.3232,116.6144 Z M115.2,105.6 C128.08,105.6 134.9568,107.5328 137.0912,108.8 C134.9568,110.0672 128.08,112 115.2,112 C102.32,112 95.4432,110.0672 93.3088,108.8 C95.4432,107.5328 102.32,105.6 115.2,105.6 L115.2,105.6 Z M105.6,172.8 L108.8,172.8 C108.9376,172.8 109.0752,172.7904 109.2096,172.7744 C113.1264,172.2656 118.1088,169.2384 122.4704,166.4416 L123.312,165.904 C124.2368,165.3152 124.8,164.2944 124.8,163.2 L124.8,147.9552 L142.5888,112.384 C143.4656,111.3632 144,110.1888 144,108.8 C144,100.448 125.9552,99.2 115.2,99.2 C104.4448,99.2 86.4,100.448 86.4,108.8 C86.4,109.9712 86.784,110.9888 87.424,111.8944 L102.4,147.84 L102.4,169.6 C102.4,171.3664 103.8304,172.8 105.6,172.8 L105.6,172.8 Z M198.4,169.6 C201.9296,169.6 204.8,172.4704 204.8,176 C204.8,179.5296 201.9296,182.4 198.4,182.4 C194.8704,182.4 192,179.5296 192,176 C192,172.4704 194.8704,169.6 198.4,169.6 L198.4,169.6 Z M198.4,73.6 C201.9296,73.6 204.8,76.4704 204.8,80 C204.8,83.5296 201.9296,86.4 198.4,86.4 C194.8704,86.4 192,83.5296 192,80 C192,76.4704 194.8704,73.6 198.4,73.6 L198.4,73.6 Z M204.8,121.6 C208.3296,121.6 211.2,124.4704 211.2,128 C211.2,131.5296 208.3296,134.4 204.8,134.4 C201.2704,134.4 198.4,131.5296 198.4,128 C198.4,124.4704 201.2704,121.6 204.8,121.6 L204.8,121.6 Z M172.8,131.2 L192.4576,131.2 C193.8848,136.704 198.8544,140.8 204.8,140.8 C211.8592,140.8 217.6,135.0592 217.6,128 C217.6,120.9408 211.8592,115.2 204.8,115.2 C198.8544,115.2 193.8848,119.296 192.4576,124.8 L172.8,124.8 L172.8,83.2 L186.0576,83.2 C187.4848,88.704 192.4544,92.8 198.4,92.8 C205.4592,92.8 211.2,87.0592 211.2,80 C211.2,72.9408 205.4592,67.2 198.4,67.2 C192.4544,67.2 187.4848,71.296 186.0576,76.8 L169.6,76.8 C167.8304,76.8 166.4,78.2336 166.4,80 L166.4,124.8 L144,124.8 L144,131.2 L166.4,131.2 L166.4,176 C166.4,177.7664 167.8304,179.2 169.6,179.2 L186.0576,179.2 C187.4848,184.704 192.4544,188.8 198.4,188.8 C205.4592,188.8 211.2,183.0592 211.2,176 C211.2,168.9408 205.4592,163.2 198.4,163.2 C192.4544,163.2 187.4848,167.296 186.0576,172.8 L172.8,172.8 L172.8,131.2 Z" fill="#FFFFFF"></path>
+    </g></svg></span><div class="fnome">SNS<span>aviso-encomenda-morador</span></div></div>
+            <div class="fno" data-no="s3" style="left:81%;top:85.714%"><span class="ficon"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-s3-4-linearGradient-1">
+            <stop stop-color="#1B660F" offset="0%"></stop>
+            <stop stop-color="#6CAE3E" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <rect fill="url(#aws-s3-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <path d="M194.67488,137.25632 L195.90368,128.60352 C207.23488,135.39072 207.38208,138.19392 207.378964,138.27072 C207.35968,138.28672 205.42688,139.89952 194.67488,137.25632 L194.67488,137.25632 Z M188.45728,135.52832 C168.87328,129.60192 141.59968,117.08992 130.56288,111.87392 C130.56288,111.82912 130.57568,111.78752 130.57568,111.74272 C130.57568,107.50272 127.12608,104.05312 122.88288,104.05312 C118.64608,104.05312 115.19648,107.50272 115.19648,111.74272 C115.19648,115.98272 118.64608,119.43232 122.88288,119.43232 C124.74528,119.43232 126.43488,118.73792 127.76928,117.63392 C140.75488,123.78112 167.81728,136.11072 187.54528,141.93472 L179.74368,196.99392 C179.72128,197.14432 179.71168,197.29472 179.71168,197.44512 C179.71168,202.29312 158.24928,211.19872 123.18048,211.19872 C87.74048,211.19872 66.05088,202.29312 66.05088,197.44512 C66.05088,197.29792 66.04128,197.15392 66.02208,197.00992 L49.72128,77.94752 C63.83008,87.65952 94.17568,92.79872 123.19968,92.79872 C152.17888,92.79872 182.47328,87.67872 196.61088,77.99552 L188.45728,135.52832 Z M47.99968,65.52832 C48.23008,61.31712 72.42848,44.79872 123.19968,44.79872 C173.96448,44.79872 198.16608,61.31392 198.39968,65.52832 L198.39968,66.96512 C195.61568,76.40832 164.25568,86.39872 123.19968,86.39872 C82.07328,86.39872 50.69728,76.37632 47.99968,66.92032 L47.99968,65.52832 Z M204.79968,65.59872 C204.79968,54.51072 173.01088,38.39872 123.19968,38.39872 C73.38848,38.39872 41.59968,54.51072 41.59968,65.59872 L41.90048,68.01152 L59.65408,197.68832 C60.07968,212.19072 98.75488,217.59872 123.18048,217.59872 C153.49088,217.59872 185.69248,210.62912 186.10848,197.69792 L193.77568,143.62752 C198.04128,144.64832 201.55168,145.16992 204.37088,145.16992 C208.15648,145.16992 210.71648,144.24512 212.26848,142.39552 C213.54208,140.87872 214.02848,139.04192 213.66368,137.08672 C212.83488,132.65792 207.57728,127.88352 196.87008,121.77472 L204.47328,68.13632 L204.79968,65.59872 Z" fill="#FFFFFF"></path>
+    </g></svg></span><div class="fnome">S3<span>protocolos .json</span></div></div>
+            <div class="fno" data-no="morador" style="left:33%;top:85.714%"><span class="ficon glifo"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g></svg></span><div class="fnome">Morador<span>e-mail ou app</span></div></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- 5. Comunicação -->
+    <section class="slide comunicacao" data-titulo="Como as partes se comunicam">
+      <div class="palco"><div class="quadro">
+        <h2 class="entra">O que cada parte entrega para a próxima</h2>
+        <div class="artefatos entra d1">
+          <article class="artefato">
+            <header><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-sqs-6-linearGradient-1">
+            <stop stop-color="#B0084D" offset="0%"></stop>
+            <stop stop-color="#FF4F8B" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <rect fill="url(#aws-sqs-6-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M91.8943891,139.800562 L101.500565,130.309843 C102.102552,129.714884 102.44197,128.906756 102.445217,128.063632 C102.448374,127.220508 102.112158,126.409199 101.513373,125.811058 L91.9071974,116.212164 L87.3666787,120.698223 L91.4877277,124.818398 L76.8287043,124.818398 L76.8287043,131.181602 L91.5389606,131.181602 L87.3794867,135.28905 L91.8943891,139.800562 Z M165.20872,140.090088 L178.016954,130.538918 C178.817468,129.937596 179.294575,128.995841 179.294575,127.996818 C179.294575,126.994614 178.817468,126.049678 178.013752,125.448355 L165.205518,115.909912 L161.363048,121.000476 L166.486341,124.818398 L153.678107,124.818398 L153.678107,131.181602 L166.483139,131.181602 L161.359846,134.999524 L165.20872,140.090088 Z M112.666142,128 C112.666142,134.754541 111.497391,141.124108 109.313587,146.666459 C115.074091,144.452064 121.571067,143.344867 128.06164,143.344867 C134.552212,143.344867 141.049189,144.452064 146.80649,146.666459 C144.625888,141.124108 143.457137,134.754541 143.457137,128 C143.457137,121.245459 144.625888,114.879073 146.80649,109.333541 C135.288685,113.759149 120.834594,113.759149 109.313587,109.333541 C111.497391,114.879073 112.666142,121.245459 112.666142,128 L112.666142,128 Z M96.9792582,158.883811 C96.3548566,158.263399 96.041055,157.448908 96.041055,156.634418 C96.041055,155.819928 96.3548566,155.005438 96.9792582,154.385026 C102.790994,148.610418 106.262026,138.74427 106.262026,128 C106.262026,117.25573 102.790994,107.389582 96.9792582,101.614974 C96.3548566,100.994562 96.041055,100.180072 96.041055,99.3655818 C96.041055,98.5510915 96.3548566,97.7366013 96.9792582,97.1161891 C98.231263,95.8721827 100.254964,95.8721827 101.506969,97.1161891 C113.914945,109.444897 142.208334,109.444897 154.61631,97.1161891 C155.868315,95.8721827 157.892016,95.8721827 159.144021,97.1161891 C159.768422,97.7366013 160.082224,98.5510915 160.082224,99.3655818 C160.082224,100.180072 159.768422,100.994562 159.144021,101.614974 C153.332285,107.389582 149.861254,117.25573 149.861254,128 C149.861254,138.74427 153.332285,148.610418 159.144021,154.385026 C159.768422,155.005438 160.082224,155.819928 160.082224,156.634418 C160.082224,157.448908 159.768422,158.263399 159.144021,158.883811 C158.51962,159.504223 157.699893,159.81602 156.880166,159.81602 C156.060439,159.81602 155.240712,159.504223 154.61631,158.883811 C142.208334,146.555103 113.914945,146.555103 101.506969,158.883811 C100.254964,160.127817 98.231263,160.127817 96.9792582,158.883811 L96.9792582,158.883811 Z M211.203088,128.015908 C211.203088,125.050655 210.04074,122.263572 207.930584,120.166896 C205.753184,118.000225 202.890544,116.921662 200.031106,116.921662 C197.171668,116.921662 194.309027,118.000225 192.131628,120.166896 C187.773626,124.493875 187.773626,131.53476 192.131628,135.86492 C196.486427,140.191899 203.56938,140.195081 207.930584,135.86492 C210.04074,133.768244 211.203088,130.981161 211.203088,128.015908 L211.203088,128.015908 Z M212.458295,140.363706 C209.032092,143.76802 204.5332,145.470177 200.031106,145.470177 C195.529012,145.470177 191.030119,143.76802 187.603917,140.363706 C180.74831,133.555077 180.74831,122.476739 187.603917,115.66811 C194.459524,108.853119 205.609092,108.859482 212.458295,115.66811 C219.313902,122.476739 219.313902,133.555077 212.458295,140.363706 L212.458295,140.363706 Z M67.1360733,128.089085 C67.1360733,125.123832 65.9737261,122.336748 63.8635693,120.240073 C61.7534128,118.143397 58.9484096,116.988475 55.9640912,116.988475 C52.9829747,116.988475 50.1779715,118.143397 48.0646131,120.240073 C45.9544563,122.336748 44.7953114,125.123832 44.7953114,128.089085 C44.7953114,131.051156 45.9544563,133.83824 48.0646131,135.938097 C52.288128,140.128267 59.6432563,140.128267 63.8635693,135.938097 C65.9737261,133.83824 67.1360733,131.051156 67.1360733,128.089085 L67.1360733,128.089085 Z M68.39128,140.436882 C64.9650774,143.841196 60.4661853,145.543354 55.9640912,145.543354 C51.465199,145.543354 46.9663069,143.841196 43.5369024,140.436882 C36.6876992,133.628254 36.6876992,122.549916 43.5369024,115.741287 C50.3925094,108.932659 61.5388749,108.932659 68.39128,115.741287 C75.2436851,122.549916 75.2436851,133.628254 68.39128,140.436882 L68.39128,140.436882 Z M175.666643,175.539498 C162.884026,188.243635 145.884297,195.236796 127.805475,195.236796 C109.720249,195.236796 92.7237222,188.243635 79.941105,175.539498 C71.1738688,166.831453 66.3483667,156.424433 63.8443571,149.23083 L57.7924666,151.311598 C60.5174182,159.138339 65.7848045,170.474387 75.4133942,180.038283 C89.4063898,193.945066 108.010349,201.6 127.805475,201.6 C147.597398,201.6 166.201358,193.945066 180.194354,180.038283 C188.279551,172.011101 194.718891,161.804522 198.334015,151.302053 L192.27572,149.240375 C188.971196,158.84245 183.073004,168.183634 175.666643,175.539498 L175.666643,175.539498 Z M63.8411549,106.772351 L57.7956688,104.68522 C61.6701594,93.6005187 67.9333856,83.3939395 75.4326067,75.945809 C89.4191981,62.051753 108.016754,54.4 127.805475,54.4 C147.594196,54.4 166.191752,62.051753 180.175141,75.945809 C188.068215,83.7884579 194.68687,94.2622918 198.327611,104.68522 L192.282124,106.772351 C188.942377,97.227545 182.880881,87.6318333 175.64743,80.4445942 C162.874419,67.7500022 145.881095,60.7632042 127.805475,60.7632042 C109.726653,60.7632042 92.7365306,67.7500022 79.9603174,80.4445942 C73.1335286,87.2309514 67.408248,96.58168 63.8411549,106.772351 L63.8411549,106.772351 Z" fill="#FFFFFF"></path>
     </g></svg><div><strong>Mensagem na fila</strong><span>SQS · fila-encomendas-portaria</span></div></header>
 <pre>{
@@ -511,13 +782,13 @@
           </article>
           <article class="artefato">
             <header><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
-        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-s3-4-linearGradient-1">
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-s3-5-linearGradient-1">
             <stop stop-color="#1B660F" offset="0%"></stop>
             <stop stop-color="#6CAE3E" offset="100%"></stop>
         </linearGradient>
     </defs>
     <g>
-        <rect fill="url(#aws-s3-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <rect fill="url(#aws-s3-5-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M194.67488,137.25632 L195.90368,128.60352 C207.23488,135.39072 207.38208,138.19392 207.378964,138.27072 C207.35968,138.28672 205.42688,139.89952 194.67488,137.25632 L194.67488,137.25632 Z M188.45728,135.52832 C168.87328,129.60192 141.59968,117.08992 130.56288,111.87392 C130.56288,111.82912 130.57568,111.78752 130.57568,111.74272 C130.57568,107.50272 127.12608,104.05312 122.88288,104.05312 C118.64608,104.05312 115.19648,107.50272 115.19648,111.74272 C115.19648,115.98272 118.64608,119.43232 122.88288,119.43232 C124.74528,119.43232 126.43488,118.73792 127.76928,117.63392 C140.75488,123.78112 167.81728,136.11072 187.54528,141.93472 L179.74368,196.99392 C179.72128,197.14432 179.71168,197.29472 179.71168,197.44512 C179.71168,202.29312 158.24928,211.19872 123.18048,211.19872 C87.74048,211.19872 66.05088,202.29312 66.05088,197.44512 C66.05088,197.29792 66.04128,197.15392 66.02208,197.00992 L49.72128,77.94752 C63.83008,87.65952 94.17568,92.79872 123.19968,92.79872 C152.17888,92.79872 182.47328,87.67872 196.61088,77.99552 L188.45728,135.52832 Z M47.99968,65.52832 C48.23008,61.31712 72.42848,44.79872 123.19968,44.79872 C173.96448,44.79872 198.16608,61.31392 198.39968,65.52832 L198.39968,66.96512 C195.61568,76.40832 164.25568,86.39872 123.19968,86.39872 C82.07328,86.39872 50.69728,76.37632 47.99968,66.92032 L47.99968,65.52832 Z M204.79968,65.59872 C204.79968,54.51072 173.01088,38.39872 123.19968,38.39872 C73.38848,38.39872 41.59968,54.51072 41.59968,65.59872 L41.90048,68.01152 L59.65408,197.68832 C60.07968,212.19072 98.75488,217.59872 123.18048,217.59872 C153.49088,217.59872 185.69248,210.62912 186.10848,197.69792 L193.77568,143.62752 C198.04128,144.64832 201.55168,145.16992 204.37088,145.16992 C208.15648,145.16992 210.71648,144.24512 212.26848,142.39552 C213.54208,140.87872 214.02848,139.04192 213.66368,137.08672 C212.83488,132.65792 207.57728,127.88352 196.87008,121.77472 L204.47328,68.13632 L204.79968,65.59872 Z" fill="#FFFFFF"></path>
     </g></svg><div><strong>Protocolo salvo</strong><span>S3 · protocolos/A/101/3211a5f7….json</span></div></header>
 <pre>{
@@ -532,13 +803,13 @@
           </article>
           <article class="artefato">
             <header><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
-        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-sns-4-linearGradient-1">
+        <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="aws-sns-5-linearGradient-1">
             <stop stop-color="#B0084D" offset="0%"></stop>
             <stop stop-color="#FF4F8B" offset="100%"></stop>
         </linearGradient>
     </defs>
     <g>
-        <rect fill="url(#aws-sns-4-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
+        <rect fill="url(#aws-sns-5-linearGradient-1)" x="0" y="0" width="256" height="256"></rect>
         <path d="M54.4,121.6 C57.9296,121.6 60.8,124.4704 60.8,128 C60.8,131.5296 57.9296,134.4 54.4,134.4 C50.8704,134.4 48,131.5296 48,128 C48,124.4704 50.8704,121.6 54.4,121.6 L54.4,121.6 Z M131.2,204.8 C93.8048,204.8 61.7248,177.4912 55.0208,140.736 C60.688,140.4608 65.3664,136.5088 66.7424,131.2 L86.4,131.2 L86.4,124.8 L66.7424,124.8 C65.3664,119.4944 60.6912,115.5424 55.024,115.264 C61.712,79.072 94.4352,51.2 131.2,51.2 C145.0016,51.2 159.4624,56.3904 174.1728,66.6272 L177.8272,61.3728 C162.0256,50.3776 146.336,44.8 131.2,44.8 C90.464,44.8 54.2368,76.368 48.2016,116.8672 C44.2848,119.0624 41.6,123.2 41.6,128 C41.6,132.8 44.2848,136.9376 48.2016,139.1296 C54.304,180.2912 89.7792,211.2 131.2,211.2 C148.5024,211.2 166.2144,205.3024 181.072,194.5952 L177.328,189.4048 C163.552,199.3344 147.1712,204.8 131.2,204.8 L131.2,204.8 Z M96.3232,116.6144 C102.256,118.064 109.68,118.4 115.2,118.4 C120.4544,118.4 127.4336,118.096 133.2128,116.8192 L118.736,145.7696 C118.5152,146.2112 118.4,146.704 118.4,147.2 L118.4,161.4496 C115.8368,163.0848 111.4656,165.7984 108.8,166.3552 L108.8,147.2 C108.8,146.7776 108.7168,146.3584 108.5536,145.968 L96.3232,116.6144 Z M115.2,105.6 C128.08,105.6 134.9568,107.5328 137.0912,108.8 C134.9568,110.0672 128.08,112 115.2,112 C102.32,112 95.4432,110.0672 93.3088,108.8 C95.4432,107.5328 102.32,105.6 115.2,105.6 L115.2,105.6 Z M105.6,172.8 L108.8,172.8 C108.9376,172.8 109.0752,172.7904 109.2096,172.7744 C113.1264,172.2656 118.1088,169.2384 122.4704,166.4416 L123.312,165.904 C124.2368,165.3152 124.8,164.2944 124.8,163.2 L124.8,147.9552 L142.5888,112.384 C143.4656,111.3632 144,110.1888 144,108.8 C144,100.448 125.9552,99.2 115.2,99.2 C104.4448,99.2 86.4,100.448 86.4,108.8 C86.4,109.9712 86.784,110.9888 87.424,111.8944 L102.4,147.84 L102.4,169.6 C102.4,171.3664 103.8304,172.8 105.6,172.8 L105.6,172.8 Z M198.4,169.6 C201.9296,169.6 204.8,172.4704 204.8,176 C204.8,179.5296 201.9296,182.4 198.4,182.4 C194.8704,182.4 192,179.5296 192,176 C192,172.4704 194.8704,169.6 198.4,169.6 L198.4,169.6 Z M198.4,73.6 C201.9296,73.6 204.8,76.4704 204.8,80 C204.8,83.5296 201.9296,86.4 198.4,86.4 C194.8704,86.4 192,83.5296 192,80 C192,76.4704 194.8704,73.6 198.4,73.6 L198.4,73.6 Z M204.8,121.6 C208.3296,121.6 211.2,124.4704 211.2,128 C211.2,131.5296 208.3296,134.4 204.8,134.4 C201.2704,134.4 198.4,131.5296 198.4,128 C198.4,124.4704 201.2704,121.6 204.8,121.6 L204.8,121.6 Z M172.8,131.2 L192.4576,131.2 C193.8848,136.704 198.8544,140.8 204.8,140.8 C211.8592,140.8 217.6,135.0592 217.6,128 C217.6,120.9408 211.8592,115.2 204.8,115.2 C198.8544,115.2 193.8848,119.296 192.4576,124.8 L172.8,124.8 L172.8,83.2 L186.0576,83.2 C187.4848,88.704 192.4544,92.8 198.4,92.8 C205.4592,92.8 211.2,87.0592 211.2,80 C211.2,72.9408 205.4592,67.2 198.4,67.2 C192.4544,67.2 187.4848,71.296 186.0576,76.8 L169.6,76.8 C167.8304,76.8 166.4,78.2336 166.4,80 L166.4,124.8 L144,124.8 L144,131.2 L166.4,131.2 L166.4,176 C166.4,177.7664 167.8304,179.2 169.6,179.2 L186.0576,179.2 C187.4848,184.704 192.4544,188.8 198.4,188.8 C205.4592,188.8 211.2,183.0592 211.2,176 C211.2,168.9408 205.4592,163.2 198.4,163.2 C192.4544,163.2 187.4848,167.296 186.0576,172.8 L172.8,172.8 L172.8,131.2 Z" fill="#FFFFFF"></path>
     </g></svg><div><strong>Aviso publicado</strong><span>SNS · aviso-encomenda-morador</span></div></header>
 <pre><span class="texto-json">"Olá, Natanael! Uma encomenda (rastreio QB118204557BR) chegou para o apartamento 101 do bloco A. Retire na portaria informando o protocolo PE-3211A5F7."</span>
@@ -612,7 +883,7 @@
       <div class="palco"><div class="quadro">
         <div>
           <div class="marca entra"><span class="marca-sinal"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zm1 .27V12"/><path d="M3.29 7L12 12l8.71-5M7.5 4.27l9 5.15"/></g></svg></span>PortariaExpress</div>
-          <h1 class="entra d1" style="margin-top: 3cqw">Perguntas</h1>
+          <h1 class="entra d1" data-letras style="margin-top: 3cqw">Perguntas</h1>
           <p class="lead entra d1">Natanael e Pedro Augusto</p>
           <p class="rotulo entra d1" style="margin-top: 0.6cqw">Computação em Nuvem · ULBRA · 2026/2</p>
         </div>
@@ -652,30 +923,144 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     atual = i;
     [...pontos.children].forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
     document.getElementById("atual").textContent = String(i + 1).padStart(2, "0");
+    document.getElementById("barra-topo").style.transform = `scaleX(${(i + 1) / slides.length})`;
     document.body.classList.toggle("no-escuro", slides[i].classList.contains("escuro"));
     document.title = `${slides[i].dataset.titulo} · PortariaExpress`;
     history.replaceState(null, "", `#${i + 1}`);
     slides[i].classList.contains("demo") ? iniciarPlacar() : pararPlacar();
+    if (slides[i].classList.contains("fluxo-slide")) { if (!fluxoRodando) iniciarFluxo(); } else if (fluxoRodando) pararFluxo();
   }
 
   const observador = new IntersectionObserver((entradas) => {
     entradas.forEach((e) => {
       if (!e.isIntersecting) return;
-      e.target.classList.add("visto");
+      e.target.classList.add("visto", "ativo");
       marcarAtual(slides.indexOf(e.target));
+      contarNumeros(e.target);
     });
   }, { threshold: 0.6 });
-  slides.forEach((s) => observador.observe(s));
+  // Ao sair de vista por completo, o slide volta ao estado inicial e anima de novo na próxima visita
+  const saida = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => { if (!e.isIntersecting) e.target.classList.remove("ativo"); });
+  }, { threshold: 0 });
+  slides.forEach((s) => { observador.observe(s); saida.observe(s); });
 
   document.addEventListener("keydown", (e) => {
     if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); irPara(atual + 1); }
     else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); irPara(atual - 1); }
     else if (e.key === "Home") { e.preventDefault(); irPara(0); }
     else if (e.key === "End") { e.preventDefault(); irPara(slides.length - 1); }
+    else if ((e.key === "r" || e.key === "R") && slides[atual].classList.contains("fluxo-slide")) iniciarFluxo();
     else if (e.key === "f" || e.key === "F") {
       document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     }
   });
+
+  /* Movimento: títulos por palavra, JSON linha a linha, números que contam */
+  const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function dividirTitulos() {
+    document.querySelectorAll("h1, h2").forEach((el) => {
+      const texto = el.textContent.trim();
+      const letras = el.hasAttribute("data-letras");
+      el.setAttribute("aria-label", texto);
+      el.classList.remove("entra", "d1", "d2");
+      const partes = letras ? [...texto] : texto.split(/\s+/);
+      el.replaceChildren(...partes.flatMap((parte, k) => {
+        const pl = document.createElement("span");
+        pl.className = "pl"; pl.setAttribute("aria-hidden", "true"); pl.style.setProperty("--k", k);
+        const i = document.createElement("i"); i.textContent = parte; pl.append(i);
+        return !letras && k < partes.length - 1 ? [pl, document.createTextNode(" ")] : [pl];
+      }));
+    });
+  }
+
+  function dividirLinhas() {
+    document.querySelectorAll(".artefato pre").forEach((pre) => {
+      pre.innerHTML = pre.innerHTML.split("\n").map((l, n) => `<span class="linha" style="--l:${n}">${l}</span>`).join("\n");
+    });
+  }
+
+  const formatar = (v, dec) => v.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  function contarNumeros(slide) {
+    slide.querySelectorAll("[data-conta]").forEach((el) => {
+      const alvo = parseFloat(el.dataset.conta), dec = Number(el.dataset.dec || 0);
+      if (reduzido) { el.textContent = formatar(alvo, dec); return; }
+      const inicio = performance.now() + 600, dur = 1300;
+      el.textContent = formatar(0, dec);
+      (function passo(agora) {
+        const x = Math.min(1, Math.max(0, (agora - inicio) / dur));
+        el.textContent = formatar(alvo * (1 - Math.pow(1 - x, 3)), dec);
+        if (x < 1 && slide.classList.contains("ativo")) requestAnimationFrame(passo);
+        else el.textContent = formatar(alvo, dec);
+      })(performance.now());
+    });
+  }
+
+  /* Fluxo animado: as arestas se desenham na ordem do diagrama, um pacote percorre cada uma */
+  const fluxoMapa = document.getElementById("fluxo-mapa");
+  const PASSOS = [
+    { ed: ["e1"], no: ["apigw"], fase: 1 },
+    { ed: ["e2"], no: ["l1"], fase: 1 },
+    { ed: ["e3", "e4"], no: ["sqs", "db"], fase: 1 },
+    { ed: ["e5"], no: ["l2"], fase: 2 },
+    { ed: ["e6a"], no: [], fase: 3 },
+    { ed: ["e7"], no: ["s3"], fase: 3 },
+    { ed: ["e6b"], no: [], fase: 3 },
+    { ed: ["e8"], no: ["sns"], fase: 4 },
+    { ed: ["e9"], no: ["morador"], fase: 4 },
+  ];
+  const INTERVALO = 1250;
+  let tempos = [];
+  let fluxoRodando = false;
+  const pegar = (sel) => [...fluxoMapa.querySelectorAll(sel)];
+  const fases = () => [...document.querySelectorAll(".fases li")];
+
+  function limparFluxo() {
+    tempos.forEach(clearTimeout); tempos = [];
+    fluxoMapa.classList.remove("fluxo-estatico");
+    pegar(".aresta, .elab, .fno").forEach((el) => el.classList.remove("on", "feita"));
+    pegar(".pacote").forEach((el) => { el.style.opacity = 0; });
+    fases().forEach((li) => li.classList.remove("atual", "feita"));
+  }
+  function marcarFase(n) {
+    fases().forEach((li) => {
+      const f = Number(li.dataset.fase);
+      li.classList.toggle("atual", f === n);
+      li.classList.toggle("feita", f < n);
+    });
+  }
+  function pararFluxo() { fluxoRodando = false; limparFluxo(); }
+  function iniciarFluxo() {
+    limparFluxo();
+    fluxoRodando = true;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      fluxoMapa.classList.add("fluxo-estatico");
+      pegar(".fno").forEach((el) => el.classList.add("on"));
+      fases().forEach((li) => li.classList.add("feita"));
+      return;
+    }
+    const agendar = (fn, ms) => tempos.push(setTimeout(fn, ms));
+    agendar(() => { pegar('[data-no="term"]').forEach((el) => el.classList.add("on")); marcarFase(1); }, 300);
+    PASSOS.forEach((passo, i) => {
+      agendar(() => {
+        marcarFase(passo.fase);
+        passo.no.forEach((n) => pegar(`[data-no="${n}"]`).forEach((el) => el.classList.add("on")));
+        passo.ed.forEach((id) => {
+          const aresta = fluxoMapa.querySelector(`[data-aresta="${id}"]`);
+          const rotulo = fluxoMapa.querySelector(`[data-rotulo="${id}"]`);
+          const pacote = fluxoMapa.querySelector(`[data-pacote="${id}"]`);
+          aresta.classList.add("on");
+          rotulo.classList.add("on");
+          pacote.style.opacity = 1;
+          pacote.querySelector("animateMotion").beginElement();
+          agendar(() => { aresta.classList.add("feita"); pacote.style.opacity = 0; }, 700);
+        });
+      }, 700 + i * INTERVALO);
+    });
+    agendar(() => { fases().forEach((li) => { li.classList.remove("atual"); li.classList.add("feita"); }); }, 700 + PASSOS.length * INTERVALO + 400);
+  }
+  document.getElementById("repetir-fluxo").addEventListener("click", iniciarFluxo);
 
   /* QR code da página do morador (URL pública gravada pelo scripts/demo.sh) */
   (function desenharQr() {
@@ -702,9 +1087,16 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 
   function numero(id, valor) {
     const el = document.getElementById(id);
-    if (anterior[id] !== undefined && valor > anterior[id]) { el.classList.remove("subiu"); void el.offsetWidth; el.classList.add("subiu"); }
+    const de = anterior[id] ?? 0;
+    if (anterior[id] !== undefined && valor > de) { el.classList.remove("subiu"); void el.offsetWidth; el.classList.add("subiu"); }
     anterior[id] = valor;
-    el.textContent = valor;
+    if (reduzido || valor === de) { el.textContent = valor; return; }
+    const inicio = performance.now(), dur = 700;
+    (function passo(agora) {
+      const x = Math.min(1, (agora - inicio) / dur);
+      el.textContent = Math.round(de + (valor - de) * (1 - Math.pow(1 - x, 3)));
+      if (x < 1) requestAnimationFrame(passo);
+    })(inicio);
   }
 
   async function atualizarPlacar() {
@@ -724,6 +1116,8 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   function iniciarPlacar() { if (!timerPlacar) { atualizarPlacar(); timerPlacar = setInterval(atualizarPlacar, 2000); } }
   function pararPlacar() { clearInterval(timerPlacar); timerPlacar = null; }
 
+  dividirTitulos();
+  dividirLinhas();
   const inicial = parseInt(location.hash.slice(1), 10);
   if (inicial > 1) requestAnimationFrame(() => irPara(inicial - 1));
   </script>
