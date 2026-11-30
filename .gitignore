@@ -1,11 +1,20 @@
+# Ambiente e dependências
 .env
 .venv/
-build/
 __pycache__/
 *.pyc
 .DS_Store
-.impeccable/mocks/
-.impeccable/review/
-.impeccable/build/
-.impeccable/decision-payload.json
-.impeccable/hook.cache.json
+
+# Gerado pelos scripts (zips das Lambdas, config.js, demo.js, log do ngrok)
+build/
+
+# Ferramentas de design e skills usadas durante o desenvolvimento
+.impeccable/
+PRODUCT.md
+DESIGN.md
+doc/criar-apresentacoes-skill/
+
+# Material de apoio e arquivos pessoais (ficam só na máquina local)
+doc/context/
+doc/*.pdf
+doc/trash.md
