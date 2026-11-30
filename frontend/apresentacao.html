@@ -135,6 +135,13 @@
     .fases li.atual .n { background: var(--accent); border-color: var(--accent); color: #fff; }
     .repetir { margin-top: 2cqw; align-self: flex-start; font: 400 1cqw var(--mono); color: var(--muted); background: none; border: 0; padding: 0.4cqw 0; border-bottom: 1px solid var(--line); cursor: pointer; }
     .repetir:hover { color: var(--ink); border-color: var(--ink); }
+    .fluxo-controles { margin-top: 2cqw; display: flex; align-items: center; gap: 0.8cqw; }
+    .fluxo-controles .repetir { margin: 0 0 0 1.2cqw; align-self: center; }
+    .passo-btn { width: 2.6cqw; height: 2.6cqw; display: grid; place-items: center; padding: 0; font: 500 1.2cqw var(--mono); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+    .passo-btn:hover:not(:disabled) { border-color: var(--ink); }
+    .passo-btn.proximo:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .passo-btn:disabled { opacity: 0.35; cursor: default; }
+    .passo-conta { font: 400 1cqw var(--mono); color: var(--muted); min-width: 7.5cqw; text-align: center; font-variant-numeric: tabular-nums; }
     .fluxo-mapa { position: relative; width: 60cqw; aspect-ratio: 1000 / 700; }
     .fluxo-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .fundo-aresta, .aresta { fill: none; }
@@ -155,8 +162,6 @@
     @keyframes acende { from { transform: scale(0.88); } }
     .fnome { position: absolute; top: 2.55cqw; left: -8cqw; width: 16cqw; text-align: center; font-size: 1.15cqw; font-weight: 500; line-height: 1.25; }
     .fnome span { display: block; margin-top: 0.15cqw; font: 400 0.8cqw/1.3 var(--mono); color: var(--muted); }
-    .fluxo-estatico .fno, .fluxo-estatico .elab { opacity: 1; }
-    .fluxo-estatico .aresta { stroke-dashoffset: 0; marker-end: url(#fluxo-seta); }
 
     /* ---------- 5. O que trafega ---------- */
     .artefatos { margin-top: 3cqw; display: grid; grid-template-columns: 0.95fr 1.1fr 1.25fr; gap: 1.4cqw; align-items: start; }
@@ -292,9 +297,7 @@
 
     /* Falhas: cada situação aparece com a resposta ao lado */
     .falhas > :nth-child(1), .falhas > :nth-child(2) { --k: 0; } .falhas > :nth-child(3), .falhas > :nth-child(4) { --k: 1; }
-    .falhas > :nth-child(5), .falhas > :nth-child(6) { --k: 2; } .falhas > :nth-child(7), .falhas > :nth-child(8) { --k: 3; }
-    .falhas > :nth-child(9), .falhas > :nth-child(10) { --k: 4; }
-    .js .falhas > * { opacity: 0; transform: translateX(-1.2cqw); }
+    .falhas > :nth-child(5), .falhas > :nth-child(6) { --k: 2; } .falhas > :nth-child(7), .falhas > :nth-child(8) { --k: 3; }    .js .falhas > * { opacity: 0; transform: translateX(-1.2cqw); }
     .js .ativo .falhas > * { opacity: 1; transform: none; transition: opacity 0.6s var(--ease), transform 0.7s var(--ease); transition-delay: calc(var(--k) * 0.45s + 0.5s); }
     .js .ativo .falhas > dd { transition-delay: calc(var(--k) * 0.45s + 0.75s); }
 
@@ -324,6 +327,7 @@
       .js .falhas > *, .js .passos li, .js .onde li, .js .servicos-linha .ic, .js .tela, .js .qr, .js .ambiente .ic,
       .js .tabela td:first-child .ic, .js .ciclo li::before, .js .ciclo li strong, .js .ciclo li span { opacity: 1; transform: none; transition: none; }
       *, *::before, *::after { animation: none !important; }
+      .aresta, .elab, .fno { transition: none; }
     }
   </style>
 </head>
@@ -636,7 +640,12 @@
             <li data-fase="3"><span class="n">3</span><p><strong>Protocolo</strong>Ela lê a encomenda, salva o comprovante no S3 e atualiza o status.</p></li>
             <li data-fase="4"><span class="n">4</span><p><strong>Aviso</strong>Publica no SNS, que avisa o morador.</p></li>
           </ol>
-          <button class="repetir entra d2" type="button" id="repetir-fluxo">Repetir animação</button>
+          <div class="fluxo-controles entra d2">
+            <button class="passo-btn" type="button" id="fluxo-voltar" aria-label="Passo anterior" title="Passo anterior (←)">←</button>
+            <span class="passo-conta" id="fluxo-conta" aria-live="polite">Passo 0 de 9</span>
+            <button class="passo-btn proximo" type="button" id="fluxo-avancar" aria-label="Próximo passo" title="Próximo passo (→ ou espaço)">→</button>
+            <button class="repetir" type="button" id="fluxo-tocar" title="Toca o fluxo inteiro sozinho (R)">Tocar sozinho</button>
+          </div>
         </div>
         <div class="fluxo-mapa entra d1" id="fluxo-mapa" role="img" aria-label="Diagrama do fluxo: o terminal da portaria chama o API Gateway, que aciona a Lambda RegistrarPacote; ela grava no DynamoDB e envia o ID para o SQS; o SQS aciona a Lambda ProcessarProtocolo, que lê o DynamoDB, grava o protocolo no S3, atualiza o status e publica no SNS; o SNS notifica o morador.">
           <svg class="fluxo-svg" viewBox="0 0 1000 700" aria-hidden="true">
@@ -843,10 +852,7 @@
           <dt>O SNS recusa o aviso</dt>
           <dd>O status só vira <code>NOTIFICADO</code> depois que o aviso sai. A nova tentativa refaz só o aviso, sem outro protocolo.</dd>
           <dt>Chegam 50 pacotes de uma vez</dt>
-          <dd>A fila guarda os IDs; a Lambda processa em lotes de até 5, e só o que falhou volta para a fila.</dd>
-          <dt>Alguém de fora abre o link</dt>
-          <dd>O ngrok expõe só um nginx que libera a página do morador. Cada morador lê apenas os próprios avisos, com o token do cadastro.</dd>
-        </dl>
+          <dd>A fila guarda os IDs; a Lambda processa em lotes de até 5, e só o que falhou volta para a fila.</dd>        </dl>
         <p class="fonte">Testado com scripts/testar.sh (15 verificações) e scripts/testar_dlq.sh (a mensagem chega à DLQ depois de 3 tentativas).</p>
       </div></div>
     </section>
@@ -928,7 +934,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     document.title = `${slides[i].dataset.titulo} · PortariaExpress`;
     history.replaceState(null, "", `#${i + 1}`);
     slides[i].classList.contains("demo") ? iniciarPlacar() : pararPlacar();
-    if (slides[i].classList.contains("fluxo-slide")) { if (!fluxoRodando) iniciarFluxo(); } else if (fluxoRodando) pararFluxo();
+    if (slides[i].classList.contains("fluxo-slide")) { if (!fluxoAtivo) entrarFluxo(); } else if (fluxoAtivo) sairFluxo();
   }
 
   const observador = new IntersectionObserver((entradas) => {
@@ -946,11 +952,14 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   slides.forEach((s) => { observador.observe(s); saida.observe(s); });
 
   document.addEventListener("keydown", (e) => {
-    if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); irPara(atual + 1); }
+    const naFluxo = slides[atual].classList.contains("fluxo-slide");
+    if (naFluxo && ["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key) && passoFluxo < PASSOS.length) { e.preventDefault(); passoManual(1); }
+    else if (naFluxo && ["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key) && passoFluxo > 0) { e.preventDefault(); passoManual(-1); }
+    else if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); irPara(atual + 1); }
     else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); irPara(atual - 1); }
     else if (e.key === "Home") { e.preventDefault(); irPara(0); }
     else if (e.key === "End") { e.preventDefault(); irPara(slides.length - 1); }
-    else if ((e.key === "r" || e.key === "R") && slides[atual].classList.contains("fluxo-slide")) iniciarFluxo();
+    else if ((e.key === "r" || e.key === "R") && naFluxo) tocarFluxo();
     else if (e.key === "f" || e.key === "F") {
       document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     }
@@ -1011,18 +1020,36 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     { ed: ["e9"], no: ["morador"], fase: 4 },
   ];
   const INTERVALO = 1250;
-  let tempos = [];
-  let fluxoRodando = false;
+  // Modo manual: cada → (ou espaço, ou o passador de slides) mostra o próximo passo; ← desfaz.
+  // No último passo, → segue para o próximo slide. "Tocar sozinho" (ou R) roda tudo no automático.
+  let fluxoAtivo = false;
+  let passoFluxo = 0;
+  let pendentes = [];   // finais de animação (seta aparece, pacote some)
+  let automatico = [];  // passos agendados do "Tocar sozinho"
   const pegar = (sel) => [...fluxoMapa.querySelectorAll(sel)];
   const fases = () => [...document.querySelectorAll(".fases li")];
+  const botaoVoltar = document.getElementById("fluxo-voltar");
+  const botaoAvancar = document.getElementById("fluxo-avancar");
+  const contaFluxo = document.getElementById("fluxo-conta");
+  const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const partes = (id) => ({
+    aresta: fluxoMapa.querySelector(`[data-aresta="${id}"]`),
+    rotulo: fluxoMapa.querySelector(`[data-rotulo="${id}"]`),
+    pacote: fluxoMapa.querySelector(`[data-pacote="${id}"]`),
+  });
 
-  function limparFluxo() {
-    tempos.forEach(clearTimeout); tempos = [];
-    fluxoMapa.classList.remove("fluxo-estatico");
-    pegar(".aresta, .elab, .fno").forEach((el) => el.classList.remove("on", "feita"));
-    pegar(".pacote").forEach((el) => { el.style.opacity = 0; });
-    fases().forEach((li) => li.classList.remove("atual", "feita"));
+  function depois(fn, ms) {
+    const p = { fn };
+    p.id = setTimeout(() => { pendentes = pendentes.filter((x) => x !== p); fn(); }, ms);
+    pendentes.push(p);
   }
+  // Quem aperta rápido não deixa animação pela metade: o que estava pendente termina na hora.
+  function concluirPendentes() {
+    const lista = pendentes; pendentes = [];
+    lista.forEach((p) => { clearTimeout(p.id); p.fn(); });
+  }
+  function pararAutomatico() { automatico.forEach(clearTimeout); automatico = []; }
+
   function marcarFase(n) {
     fases().forEach((li) => {
       const f = Number(li.dataset.fase);
@@ -1030,37 +1057,70 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
       li.classList.toggle("feita", f < n);
     });
   }
-  function pararFluxo() { fluxoRodando = false; limparFluxo(); }
-  function iniciarFluxo() {
-    limparFluxo();
-    fluxoRodando = true;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      fluxoMapa.classList.add("fluxo-estatico");
-      pegar(".fno").forEach((el) => el.classList.add("on"));
-      fases().forEach((li) => li.classList.add("feita"));
-      return;
-    }
-    const agendar = (fn, ms) => tempos.push(setTimeout(fn, ms));
-    agendar(() => { pegar('[data-no="term"]').forEach((el) => el.classList.add("on")); marcarFase(1); }, 300);
-    PASSOS.forEach((passo, i) => {
-      agendar(() => {
-        marcarFase(passo.fase);
-        passo.no.forEach((n) => pegar(`[data-no="${n}"]`).forEach((el) => el.classList.add("on")));
-        passo.ed.forEach((id) => {
-          const aresta = fluxoMapa.querySelector(`[data-aresta="${id}"]`);
-          const rotulo = fluxoMapa.querySelector(`[data-rotulo="${id}"]`);
-          const pacote = fluxoMapa.querySelector(`[data-pacote="${id}"]`);
-          aresta.classList.add("on");
-          rotulo.classList.add("on");
-          pacote.style.opacity = 1;
-          pacote.querySelector("animateMotion").beginElement();
-          agendar(() => { aresta.classList.add("feita"); pacote.style.opacity = 0; }, 700);
-        });
-      }, 700 + i * INTERVALO);
-    });
-    agendar(() => { fases().forEach((li) => { li.classList.remove("atual"); li.classList.add("feita"); }); }, 700 + PASSOS.length * INTERVALO + 400);
+  function atualizarFluxo() {
+    if (passoFluxo === 0) fases().forEach((li) => li.classList.remove("atual", "feita"));
+    else marcarFase(PASSOS[passoFluxo - 1].fase);
+    contaFluxo.textContent = `Passo ${passoFluxo} de ${PASSOS.length}`;
+    botaoVoltar.disabled = passoFluxo === 0;
+    botaoAvancar.disabled = passoFluxo === PASSOS.length;
   }
-  document.getElementById("repetir-fluxo").addEventListener("click", iniciarFluxo);
+
+  function avancarFluxo() {
+    if (passoFluxo >= PASSOS.length) return;
+    concluirPendentes();
+    const passo = PASSOS[passoFluxo++];
+    passo.no.forEach((n) => pegar(`[data-no="${n}"]`).forEach((el) => el.classList.add("on")));
+    passo.ed.forEach((id) => {
+      const { aresta, rotulo, pacote } = partes(id);
+      aresta.classList.add("on");
+      rotulo.classList.add("on");
+      if (semMovimento()) { aresta.classList.add("feita"); return; }
+      pacote.style.opacity = 1;
+      pacote.querySelector("animateMotion").beginElement();
+      depois(() => { aresta.classList.add("feita"); pacote.style.opacity = 0; }, 700);
+    });
+    atualizarFluxo();
+    if (passoFluxo === PASSOS.length) {
+      depois(() => fases().forEach((li) => { li.classList.remove("atual"); li.classList.add("feita"); }), 1100);
+    }
+  }
+  function voltarFluxo() {
+    if (passoFluxo <= 0) return;
+    concluirPendentes();
+    const passo = PASSOS[--passoFluxo];
+    passo.no.forEach((n) => pegar(`[data-no="${n}"]`).forEach((el) => el.classList.remove("on")));
+    passo.ed.forEach((id) => {
+      const { aresta, rotulo, pacote } = partes(id);
+      aresta.classList.remove("on", "feita");
+      rotulo.classList.remove("on");
+      pacote.style.opacity = 0;
+    });
+    atualizarFluxo();
+  }
+  function passoManual(direcao) {
+    pararAutomatico();
+    direcao > 0 ? avancarFluxo() : voltarFluxo();
+  }
+
+  function zerarFluxo() {
+    pararAutomatico();
+    pendentes.forEach((p) => clearTimeout(p.id)); pendentes = [];
+    pegar(".aresta, .elab, .fno").forEach((el) => el.classList.remove("on", "feita"));
+    pegar(".pacote").forEach((el) => { el.style.opacity = 0; });
+    passoFluxo = 0;
+    pegar('[data-no="term"]').forEach((el) => el.classList.add("on"));   // o porteiro já aparece
+    atualizarFluxo();
+  }
+  function entrarFluxo() { fluxoAtivo = true; zerarFluxo(); }
+  function sairFluxo() { fluxoAtivo = false; zerarFluxo(); }
+  function tocarFluxo() {
+    zerarFluxo();
+    PASSOS.forEach((_, i) => automatico.push(setTimeout(avancarFluxo, 500 + i * INTERVALO)));
+  }
+
+  botaoAvancar.addEventListener("click", () => passoManual(1));
+  botaoVoltar.addEventListener("click", () => passoManual(-1));
+  document.getElementById("fluxo-tocar").addEventListener("click", tocarFluxo);
 
   /* QR code da página do morador (URL pública gravada pelo scripts/demo.sh) */
   (function desenharQr() {
