@@ -8,8 +8,6 @@ Tudo roda localmente no **LocalStack** (Docker + AWS CLI), sem custo de nuvem.
 
 **Integrantes:** Natanael e Pedro Augusto
 
-> O documento de definição e arquitetura completo está em [doc/arquitetura.md](doc/arquitetura.md).
-
 ## Arquitetura
 
 ```mermaid
@@ -68,25 +66,20 @@ flowchart TD
 │   ├── styles.css
 │   ├── app.js                    # chamadas à API e lógica de cada tela
 │   ├── morador.html / morador.js # portal do morador (celular, via QR code)
-│   └── apresentacao.html         # slides (arquivo único, gerado a partir de doc/apresentacao/)
+│   └── apresentacao.html         # slides (arquivo único, com tudo embutido)
 ├── infra/
 │   ├── confianca-lambda.json     # quem pode assumir a role (o serviço Lambda)
 │   ├── permissoes-lambda.json    # o que as Lambdas podem acessar
 │   └── nginx-publico.conf        # proxy público: só a página do morador
-├── scripts/
-│   ├── config.sh                 # nomes dos recursos e endpoint (compartilhado)
-│   ├── provisionar.sh            # cria toda a infraestrutura (e publica o frontend)
-│   ├── publicar_frontend.sh      # republica só o frontend no S3
-│   ├── testar.sh                 # teste ponta a ponta
-│   ├── simular_pico.sh           # bipa 50 pacotes seguidos
-│   ├── testar_dlq.sh             # demonstra a dead-letter queue
-│   ├── demo.sh                   # abre o ngrok, grava o QR code e abre slides e portaria
-│   ├── limpar_demo.sh            # apaga moradores e encomendas (antes da aula)
-│   └── montar_apresentacao.py    # gera frontend/apresentacao.html a partir de doc/apresentacao/
-└── doc/
-    ├── arquitetura.md            # documento de definição e arquitetura
-    ├── apresentacao/             # fonte dos slides: slides.html, ícones, capturas de tela
-    └── context/                  # material de referência da disciplina
+└── scripts/
+    ├── config.sh                 # nomes dos recursos e endpoint (compartilhado)
+    ├── provisionar.sh            # cria toda a infraestrutura (e publica o frontend)
+    ├── publicar_frontend.sh      # republica só o frontend no S3
+    ├── testar.sh                 # teste ponta a ponta
+    ├── simular_pico.sh           # bipa 50 pacotes seguidos
+    ├── testar_dlq.sh             # demonstra a dead-letter queue
+    ├── demo.sh                   # abre o ngrok, grava o QR code e abre slides e portaria
+    └── limpar_demo.sh            # apaga moradores e encomendas (antes da aula)
 ```
 
 ## Como rodar
@@ -172,13 +165,7 @@ Depois de alterar o código de uma Lambda, rode `./scripts/provisionar.sh` de no
 
 Os slides ficam em `http://localhost:4566/portaria-express-web/apresentacao.html` (← → navegam, F deixa em tela cheia). O slide "Demonstração" mostra um QR code para a página do morador e um placar ao vivo.
 
-Os slides são um único arquivo HTML (CSS, JavaScript, ícones e capturas embutidos). Para editar, mude `doc/apresentacao/slides.html` e gere de novo:
-
-```bash
-python3 scripts/montar_apresentacao.py && ./scripts/publicar_frontend.sh
-```
-
-Os ícones são os oficiais de cada serviço (CC0, lista em `doc/apresentacao/icones/creditos.json`). O gerador de QR code (qrcode-generator, licença MIT) vai embutido no arquivo.
+Os slides são um único arquivo HTML, com CSS, JavaScript, ícones e capturas embutidos. Os ícones são os oficiais de cada serviço (CC0). O gerador de QR code (qrcode-generator, licença MIT) também vai embutido.
 
 Antes da aula:
 

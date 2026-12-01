@@ -8,13 +8,11 @@ __pycache__/
 # Gerado pelos scripts (zips das Lambdas, config.js, demo.js, log do ngrok)
 build/
 
+# Documentação, material de apoio e fonte dos slides (ficam só na máquina local)
+doc/
+scripts/montar_apresentacao.py
+
 # Ferramentas de design e skills usadas durante o desenvolvimento
 .impeccable/
 PRODUCT.md
 DESIGN.md
-doc/criar-apresentacoes-skill/
-
-# Material de apoio e arquivos pessoais (ficam só na máquina local)
-doc/context/
-doc/*.pdf
-doc/trash.md
